@@ -1,7 +1,7 @@
 # Class Reservation — Phase 2 tasks
 
 **Status:** Ready to build, in the order below.  
-**Last updated:** 2026-11-27  
+**Last updated:** 2026-11-29  
 **Product rules:** [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) — the L item is the rule. If this file and that item disagree, that item wins, then fix this file.  
 **Dark launch:** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md) — §18 is complete. Do not reopen it.  
 **Screens:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
@@ -24,7 +24,7 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 3 | [L48](#l48--weekday-rows-start-on-the-series-start-day) | Rules written | Weekday rows and Add weekday follow the series start day |
 | 4 | [L52](#l52--credit-chip-for-one-quarter) | Rules written | Chip counts are for one quarter |
 | 5 | [L49](#l49--class-description-on-the-schedule) | Rules written | Agenda row shows the class description, two lines |
-| 6 | [L51](#l51--dates-on-upcoming-classes) | Rules written | Upcoming classes shows the weekday and date |
+| 6 | [L51](#l51--dates-on-upcoming-classes) | Rules written | Upcoming classes groups each day under a sticky header |
 | 7 | [L50](#l50--quarter-label-on-each-class) | Rules written | Agenda and class detail name the quarter of that date |
 | 8 | [L53](#l53--show-the-reservation-note) | Rules written | Class detail and the attendees list show a saved note |
 | 9 | [L26](#l26--progress-meter-current-and-next-quarter) | Rules written | Profile meter moves between this quarter and the next |
@@ -34,7 +34,7 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 13 | [L54](#l54--package-name-on-the-admin-purchases-table) | Rules written | Registered Athletes shows the package name and grant size |
 | 14 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
 
-L1, L47, L48, L52, and L49 are done. L51 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
+L1, L47, L48, L52, L49, and L51 are done. L50 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
 
 ---
 
@@ -99,11 +99,12 @@ L1, L47, L48, L52, and L49 are done. L51 is next. L46 is last. The skill picks i
 
 ### L51 — Dates on Upcoming classes
 
-- [ ] **L51 — Dates on Upcoming classes**
-  - Rule: [L51](./CLASS_RESERVATION_LATER_PHASES.md#l51-dates-on-upcoming-classes). Screen: Flow E2. The L item wins over the E2 sketch, which shows a shorter date.
-  - Each Upcoming classes row shows the weekday and date above the time, in the same form as the schedule’s day headers (`Tuesday, Dec 2`). The date is the class date. Several classes on one day each show that date.
-  - The schedule list already groups rows under those headers. This task does not add those headers there.
+- [x] **L51 — Dates on Upcoming classes**
+  - Rule: [L51](./CLASS_RESERVATION_LATER_PHASES.md#l51-dates-on-upcoming-classes). Screen: Flow E2.
+  - Upcoming classes groups this athlete’s reservations under sticky day headers, in the same form as the schedule’s day headers (`Tuesday, Dec 2`). Today is `Today, Tuesday, Dec 2`. Several classes on one day share that header. The card starts with the time.
+  - The schedule list already groups rows under those headers. This task does not change them.
   - Out of scope: the quarter label (L50), and the next task.
+  - *Completion notes:* 2026-11-29. Upcoming classes groups reserved rows under the schedule’s day header, one per date, and the header sticks while that day’s cards scroll. The card still starts with the time. The next task is L50.
 
 ### L50 — Quarter label on each class
 
@@ -184,7 +185,7 @@ L1, L47, L48, L52, and L49 are done. L51 is next. L46 is last. The skill picks i
 
 These are in the later-phases doc and are not Phase 2 work:
 
-- Phase 3: L11, L17, L18, L32, L37
+- Phase 3: L11, L17, L18, L32, L37, L55
 - Phase 4: L4, L5, L6, L7, L8, L22, L33
 - Phase 5: L20, L21, L34, L35, L39
 - Later phase, still unscheduled: L10, L13, L14, L16, L19, L23, L24, L25, L27, L29, L36, L38, L40, L41, L42, L44, L45

@@ -2,6 +2,7 @@
 
 const {
   presentClassProgress,
+  presentUpcomingClasses,
   canViewClassHistory,
   historyPeriods,
   parseHistoryRange,
@@ -160,6 +161,57 @@ describe('canViewClassHistory', () => {
   it('blocks an owner without reserve_classes', () => {
     expect(canViewClassHistory({ permissions: [], ownsProfile: true })).toBe(false);
     expect(canViewClassHistory({ permissions: undefined, ownsProfile: true })).toBe(false);
+  });
+});
+
+describe('presentUpcomingClasses', () => {
+  const rows = [
+    { seriesId: 1, occursOn: '2026-11-10', title: 'Past', startTime: '16:00:00', endTime: '18:00:00' },
+    { seriesId: 2, occursOn: '2026-11-17', title: 'Today', startTime: '16:00:00', endTime: '18:00:00', location: 'Gym' },
+    { seriesId: 3, occursOn: '2026-11-17', title: 'Later today', startTime: '18:00:00', endTime: '19:00:00', canceled: true },
+    { seriesId: 4, occursOn: '2026-12-02', title: 'Open', startTime: '16:00:00', endTime: '18:00:00', description: 'Vault' },
+    { seriesId: 5, occursOn: '2026-11-20', title: '' },
+  ];
+
+  it('keeps today and later, including a canceled class, and drops the past', () => {
+    expect(presentUpcomingClasses({ today: TODAY, reservations: rows })).toEqual({
+      today: TODAY,
+      classes: [
+        {
+          seriesId: 2,
+          occursOn: '2026-11-17',
+          startTime: '16:00:00',
+          endTime: '18:00:00',
+          title: 'Today',
+          location: 'Gym',
+          description: null,
+          note: null,
+          canceled: false,
+        },
+        {
+          seriesId: 3,
+          occursOn: '2026-11-17',
+          startTime: '18:00:00',
+          endTime: '19:00:00',
+          title: 'Later today',
+          location: null,
+          description: null,
+          note: null,
+          canceled: true,
+        },
+        {
+          seriesId: 4,
+          occursOn: '2026-12-02',
+          startTime: '16:00:00',
+          endTime: '18:00:00',
+          title: 'Open',
+          location: null,
+          description: 'Vault',
+          note: null,
+          canceled: false,
+        },
+      ],
+    });
   });
 });
 

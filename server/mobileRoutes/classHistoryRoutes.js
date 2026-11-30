@@ -1,5 +1,5 @@
 const express = require('express');
-const { getClassProgress, getClassHistory } = require('../controllers/classes/classHistoryController');
+const { getClassProgress, getClassHistory, getUpcomingClasses } = require('../controllers/classes/classHistoryController');
 
 const classProgressRoutes = (db) => {
   const router = express.Router();
@@ -9,6 +9,7 @@ const classProgressRoutes = (db) => {
 
 const classHistoryRoutes = (db) => {
   const router = express.Router();
+  router.get('/upcoming', (req, res) => getUpcomingClasses(req, res, db));
   router.get('/', (req, res) => getClassHistory(req, res, db));
   return router;
 };

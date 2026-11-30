@@ -1,7 +1,7 @@
 # Class Reservation — Later Phases
 
 **Status:** Phases filled in 2026-11-22. `unassigned` still needs a phase.  
-**Last updated:** 2026-11-24  
+**Last updated:** 2026-11-29  
 **Phase 1 (dark launch):** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
 **Phase 2 sessions:** [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md) — build order for the fourteen `Phase 2` items. This file stays the rule.  
 **Screens for phase 1:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
@@ -134,9 +134,11 @@ A class does not get a quarter from the athlete’s package. Two classes on the 
 **Phase:** Phase 2  
 **Ready:** Rules written
 
-Each row on Upcoming classes shows the weekday and date, in the same form as the schedule’s day headers (`Tuesday, Dec 2`), above the time. The schedule list already groups rows under those headers. Upcoming classes does not, so a row there is only a time and a title.
+Upcoming classes groups this athlete’s reservations under sticky day headers. The header is the same text as the schedule’s day headers (`Tuesday, Dec 2`). Today is `Today, Tuesday, Dec 2`. Several classes on one day share that header. The card starts with the time.
 
-The date is the class date. Several classes on one day each show that date.
+The schedule list already has these headers. This task does not change them.
+
+Shipped 2026-11-29. Upcoming classes uses that header, one per date, and it sticks while that day’s cards scroll. The card does not repeat the date.
 
 ### L52. Credit chip for one quarter
 
@@ -371,6 +373,15 @@ The table looks up that package and shows its name and how many credits the purc
 **Ready:** Named only
 
 Export the in-app class history as PDF or CSV. Phase 1 history is the on-screen list (purchases, staff adjustments, attended, missed, unused credits expired), filtered by current quarter, earlier quarters, or custom dates. Columns and filters for the file were not specified.
+
+### L55. Upcoming classes and class history on one screen
+
+**Phase:** Phase 3  
+**Ready:** Named only
+
+The team-tab upcoming list and class history are the same athlete’s reservations, split by the date. Upcoming is today forward. History is the past, plus purchases and credit lines. Decide whether those two screens become one list with a time window, or stay separate. Do not treat that as decided here.
+
+The member’s own Upcoming classes stays on the schedule tab. That screen can cancel, and it is not this item.
 
 ---
 

@@ -474,20 +474,26 @@ Training group is **read-only** for the athlete. Staff change it on **Edit Profi
 
 ### E2. Upcoming classes (from profile)
 
-A simple list of this athlete’s reservations — same cancel rules as the Schedule tab. The chip at the top is the selected calendar day’s quarter, the same chip as the schedule. Canceling a row previews that class’s quarter. The row is the schedule row, so a class description shows here too, two lines, above the class note. No description adds no line.
+From your own profile, this is the schedule tab. The schedule stays underneath, so Back returns there. The chip at the top is the selected calendar day’s quarter, the same chip as the schedule. Canceling a row previews that class’s quarter. The row is the schedule row, so a class description shows here too, two lines, above the class note. No description adds no line.
+
+From another athlete’s profile, the same link stays on the team tab. It shows when you can already open their class history: `manage_credits`, or one of your own profiles that is not the selected one and you have `reserve_classes`. That list is their reservations. It does not switch the schedule tab, and it does not offer Reserve or Cancel.
+
+Rows are grouped under sticky day headers in the same form as the schedule (`Tuesday, Dec 2`, and `Today, Tuesday, Dec 2` when the class is today). Several classes on one day share that header. The header stays put while that day’s cards scroll. The card starts with the time.
 
 ```
 ┌─────────────────────────────────────┐
 │  ←        Upcoming classes          │
 ├─────────────────────────────────────┤
-│  Tue Aug 25  4:00 PM                │
+│  TUESDAY, DEC 2                     │
+│  4:00–6:00 PM                       │
 │  Open Vault              Reserved   │
 │                                     │
-│  Thu Aug 27  4:00 PM                │
-│  Open Vault              Reserved   │
-│                                     │
-│  Tue Sep 2   5:00 PM                │
+│  5:00–5:45 PM                       │
 │  Private · Ramirez       Reserved   │
+│                                     │
+│  THURSDAY, DEC 4                    │
+│  4:00–6:00 PM                       │
+│  Open Vault              Reserved   │
 └─────────────────────────────────────┘
 ```
 
