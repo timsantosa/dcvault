@@ -34,7 +34,7 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 13 | [L54](#l54--package-name-on-the-admin-purchases-table) | Rules written | Registered Athletes shows the package name and grant size |
 | 14 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
 
-L1, L47, L48, and L52 are done. L49 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
+L1, L47, L48, L52, and L49 are done. L51 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
 
 ---
 
@@ -90,11 +90,12 @@ L1, L47, L48, and L52 are done. L49 is next. L46 is last. The skill picks it up,
 
 ### L49 — Class description on the schedule
 
-- [ ] **L49 — Class description on the schedule**
+- [x] **L49 — Class description on the schedule**
   - Rule: [L49](./CLASS_RESERVATION_LATER_PHASES.md#l49-class-description-on-the-schedule). Screen: Flow A.
   - The agenda row shows the class description, truncated to two lines. The class detail screen keeps the full description. No description adds no line.
   - This is the class description. The row already shows the class note when one is set. Both can show. The month grid stays dots only.
   - Out of scope: the reservation note (L53), and the next task.
+  - *Completion notes:* 2026-11-27. The agenda row shows the class description under the place and above the class note, two lines. No description adds no line. Class detail still shows the full description. Upcoming classes uses that same row, so the description shows there too. The month grid is unchanged. The next task is L51.
 
 ### L51 — Dates on Upcoming classes
 

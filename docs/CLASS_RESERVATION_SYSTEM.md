@@ -151,7 +151,7 @@ Two classes of the same color share one marker. If either is reserved, the marke
 
 ### Display per class
 
-- Title, start/end time, location, description
+- Title, start/end time, location, description. The agenda row shows the description on two lines, under the place and above the class note. No description adds no line. Class detail shows the full text. The month markers stay dots only.
 - Spots remaining / capacity status
 - **Eligibility indicator** — if the selected athlete cannot reserve, show **why** (visible but blocked; not hidden)
 - Attendance indicator for past classes (for selected athlete — see §10)

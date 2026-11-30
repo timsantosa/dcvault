@@ -118,6 +118,8 @@ The agenda row on the schedule shows the class description, truncated to two lin
 
 This is the class description, not the class note and not the athlete’s reservation note. The row already shows the class note when one is set. Both can show. The month grid stays dots only.
 
+Shipped 2026-11-27. The description sits under the place and above the class note. Upcoming classes uses that same row, so the description shows there too. Class detail is unchanged.
+
 ### L50. Quarter label on each class
 
 **Phase:** Phase 2  

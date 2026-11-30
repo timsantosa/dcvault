@@ -3,7 +3,7 @@
 **Companion to:** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
 **Audience:** Client design review (walkthrough)  
 **Status:** Proposed UI for MVP / dark launch — not pixel-final  
-**Last updated:** 2026-11-24  
+**Last updated:** 2026-11-27  
 **Aligned with PRD:** v1.3
 
 This document is the screen-by-screen version of the PRD. It is meant to be walked through live: start at Flow A and follow the numbered taps. Engineering detail and data models live in the PRD. Later-phase requirements live in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) and are only mentioned here when they affect what someone sees on a phone. If this file and the PRD disagree about the dark launch, the **PRD is the source of truth**.
@@ -148,6 +148,8 @@ There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past r
 │  │ 4:00–6:00 PM           6/18  │   │
 │  │ Open Vault                   │   │
 │  │ DC Vault                     │   │
+│  │ Open gym. Work the step and  │   │
+│  │ plant…                       │   │
 │  │ Bring a 14' pole for step 5  │   │
 │  │              [ Reserve ]     │   │
 │  └──────────────────────────────┘   │
@@ -174,7 +176,8 @@ There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past r
   - **Remaining** = unused credits of grants that overlap that quarter.
   - **Reserved** = upcoming spots in that quarter.
   - **Expiring** = how many of those remaining credits expire on the soonest date (`4 expire Sep 30`), not just the date.
-- Month markers use the class color. An open ring means the class is that day and Emma has not reserved. A filled dot means she has a reservation in that color. The row’s left bar uses the same color.
+- Month markers use the class color. An open ring means the class is that day and Emma has not reserved. A filled dot means she has a reservation in that color. The row’s left bar uses the same color. The markers stay dots only.
+- The class description shows under the place, two lines, and a longer description is cut off. No description adds no line. The class note stays under the description when one is set.
 - Past classes stay in the same list, dimmed — no toggle.
 - Ineligible classes stay on the list with a reason. We do not hide them.
 - Meets and breaks show up so the week looks complete, but they are not reservable.
@@ -471,7 +474,7 @@ Training group is **read-only** for the athlete. Staff change it on **Edit Profi
 
 ### E2. Upcoming classes (from profile)
 
-A simple list of this athlete’s reservations — same cancel rules as the Schedule tab. The chip at the top is the selected calendar day’s quarter, the same chip as the schedule. Canceling a row previews that class’s quarter.
+A simple list of this athlete’s reservations — same cancel rules as the Schedule tab. The chip at the top is the selected calendar day’s quarter, the same chip as the schedule. Canceling a row previews that class’s quarter. The row is the schedule row, so a class description shows here too, two lines, above the class note. No description adds no line.
 
 ```
 ┌─────────────────────────────────────┐
