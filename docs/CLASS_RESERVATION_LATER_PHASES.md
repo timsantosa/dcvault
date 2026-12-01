@@ -173,11 +173,13 @@ After reserving, the member can add or change the free-text note on that reserva
 **Phase:** Phase 2  
 **Ready:** Rules written
 
-On class detail, the selected athlete’s reservation note shows as text when that class is already reserved and the note is not empty. It is not an editor. Phase 1 hides the editor after reserve, and the text on that screen is the class note, not this note. The reservation note is stored on the signup and is not on the schedule payload yet.
+On class detail, the selected athlete’s reservation note shows as text, labeled Note from athlete, when that class is already reserved and the note is not empty. It is not an editor. The class note on that screen stays the class note. The reservation note is stored on the signup. The schedule payload includes it for this athlete only.
 
 The attendees list shows that same note under the athlete’s name when it is not empty. Anyone who can open that list can read it. It is not editable there.
 
 Before reserve, the optional note field stays editable, which it already is. An empty note adds no line. Editing a note after reserve stays [L5](#l5-update-a-reservation-note).
+
+Shipped 2026-11-30. Class detail and the attendees list show the saved note. A blank note adds no line. The agenda row still shows the class note only.
 
 ### L6. Structured pole selection
 

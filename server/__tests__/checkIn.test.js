@@ -241,6 +241,33 @@ describe('presentCheckIn', () => {
     expect(listed.walkInCount).toBe(0);
     expect(listed.athletes).toHaveLength(1);
     expect(listed.athletes[0].trainingGroups).toEqual(groups);
+    expect(listed.athletes[0].note).toBeNull();
+  });
+
+  it('copies a reservation note and drops a blank one', () => {
+    const listed = presentCheckIn([
+      {
+        id: 2,
+        athleteProfileId: 5,
+        firstName: 'Emma',
+        lastName: 'Dunne',
+        walkIn: false,
+        checkedInAt: null,
+        note: '  14\'7"  ',
+      },
+      {
+        id: 3,
+        athleteProfileId: 9,
+        firstName: 'Ben',
+        lastName: 'Lee',
+        walkIn: false,
+        checkedInAt: null,
+        note: '   ',
+      },
+    ]);
+
+    expect(listed.athletes[0].note).toBe('14\'7"');
+    expect(listed.athletes[1].note).toBeNull();
   });
 
   it('returns zeros for an empty session', () => {

@@ -118,13 +118,14 @@ L1, L47, L48, L52, L49, L51, and L50 are done. L53 is next. L46 is last. The ski
 
 ### L53 — Show the reservation note
 
-- [ ] **L53 — Show the reservation note**
+- [x] **L53 — Show the reservation note**
   - Rule: [L53](./CLASS_RESERVATION_LATER_PHASES.md#l53-show-the-reservation-note). Screens: class detail, and the attendees list.
   - On class detail, the selected athlete’s reservation note shows as text when that class is already reserved and the note is not empty. It is not an editor. The class note stays the class note.
   - The attendees list shows that same note under the athlete’s name when it is not empty. Anyone who can open that list can read it. It is not editable there.
   - The note is already stored on the signup. Phase 1 does not put it on the schedule payload. This task adds it there, or on the attendees payload, only as far as those two screens need it.
   - Before reserve, the optional note field stays editable. An empty note adds no line.
   - Out of scope: editing the note after reserve (L5, Phase 4), bulk notes (L9), and the next task.
+  - *Completion notes:* 2026-11-30. Class detail shows this athlete’s saved note as text under “Note from athlete” when the class is reserved and the note is not empty. The attendees list shows that note under the name. A blank note adds no line. The class note and the pre-reserve editor are unchanged. The agenda row does not show the reservation note. The next task is L26.
 
 ### L26 — Progress meter, current and next quarter
 

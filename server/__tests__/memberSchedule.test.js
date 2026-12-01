@@ -5,6 +5,7 @@ const {
   classStartInstant,
   presentMemberSchedule,
   attendanceMark,
+  signupCounts,
 } = require('../lib/memberSchedule');
 const { quarterSpan } = require('../lib/creditInventory');
 const { isoDay } = require('../lib/dates');
@@ -265,6 +266,57 @@ describe('presentMemberSchedule', () => {
     expect(presented.chipText).toBe(quarterSpan(open).name + ' · Unlimited · 0 reserved');
     expect(presented.needsRegistration).toBe(false);
     expect(presented.sessions[0].blockReason).toBeNull();
+  });
+
+  it('shows this athlete’s reservation note only when they are reserved and it is not blank', () => {
+    const withNote = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [session()],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: true, note: '  14\'7"  ' }],
+    });
+    expect(withNote.sessions[0].reservationNote).toBe('14\'7"');
+    expect(withNote.sessions[0].note).toBe('Bring a 14\' pole');
+
+    const blank = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [session()],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: true, note: '   ' }],
+    });
+    expect(blank.sessions[0].reservationNote).toBeNull();
+
+    const notReserved = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [session()],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: false, note: '14\'7"' }],
+    });
+    expect(notReserved.sessions[0].reserved).toBe(false);
+    expect(notReserved.sessions[0].reservationNote).toBeNull();
+    expect(notReserved.sessions[0].note).toBe('Bring a 14\' pole');
+  });
+
+  it('keeps another athlete’s note off this profile’s signup', () => {
+    const counts = signupCounts([
+      { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 9, note: 'secret', checkedInAt: null },
+      { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 4, note: '14\'7"', checkedInAt: new Date() },
+    ], 4);
+    expect(counts).toEqual([{
+      seriesId: 1,
+      occursOn: '2026-07-20',
+      spotsTaken: 2,
+      reserved: true,
+      checkedIn: true,
+      note: '14\'7"',
+    }]);
+
+    const other = signupCounts([
+      { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 9, note: 'secret', checkedInAt: null },
+    ], 4);
+    expect(other[0].reserved).toBe(false);
+    expect(other[0].note).toBeNull();
+    expect(other[0].spotsTaken).toBe(1);
   });
 
   it('counts spots, marks this profile reserved, and blocks a full class', () => {

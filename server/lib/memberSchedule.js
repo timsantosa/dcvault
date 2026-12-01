@@ -3,7 +3,7 @@
 // Read-only member schedule. Callers load sessions and grants. Dates on a class
 // are wall-clock America/New_York. Grants are Date instants. No database.
 
-const { isoDay } = require('./dates');
+const { isoDay, day } = require('./dates');
 const { creditChip, quarterSpan, grantBalance } = require('./creditInventory');
 const { eligibilityReason } = require('./eligibility');
 
@@ -126,6 +126,7 @@ function presentSession(session, grants, now, allocations, signup, notEligible) 
     location: session.location == null ? null : session.location,
     locationAddress: session.locationAddress == null ? null : session.locationAddress,
     note: session.note == null ? null : session.note,
+    reservationNote: reservationNote(reserved, signup),
     color: session.color == null || session.color === '' ? null : session.color,
     capacity: Number(session.capacity),
     spotsTaken: spotsTaken,
@@ -143,6 +144,16 @@ function presentSession(session, grants, now, allocations, signup, notEligible) 
     attendance: attendanceMark(session, signup, nyDateString(now)),
     hidden: isOff(session.visible),
   };
+}
+
+// This athlete's reservation note, or null. A blank note and a class they have
+// not reserved add no line. The class note stays on session.note.
+function reservationNote(reserved, signup) {
+  if (!reserved || !signup || signup.note == null) {
+    return null;
+  }
+  const trimmed = String(signup.note).trim();
+  return trimmed === '' ? null : trimmed;
 }
 
 // 'attended' when checked in. 'missed' when reserved, not checked in, the day has
@@ -387,10 +398,38 @@ function addIsoDays(iso, days) {
   return utc.getUTCFullYear() + '-' + (month < 10 ? '0' : '') + month + '-' + (day < 10 ? '0' : '') + day;
 }
 
+// (reservation rows, profileId) -> [{ seriesId, occursOn, spotsTaken, reserved, checkedIn, note }].
+// note is this profile's signup note. Other athletes' notes stay off the schedule.
+function signupCounts(rows, profileId) {
+  const grouped = {};
+  rows.forEach((row) => {
+    const occursOn = day(row.occursOn);
+    const key = row.classSeriesId + '|' + occursOn;
+    if (!grouped[key]) {
+      grouped[key] = {
+        seriesId: row.classSeriesId,
+        occursOn: occursOn,
+        spotsTaken: 0,
+        reserved: false,
+        checkedIn: false,
+        note: null,
+      };
+    }
+    grouped[key].spotsTaken += 1;
+    if (row.athleteProfileId === profileId) {
+      grouped[key].reserved = true;
+      grouped[key].checkedIn = row.checkedInAt != null;
+      grouped[key].note = row.note == null ? null : row.note;
+    }
+  });
+  return Object.keys(grouped).map((key) => grouped[key]);
+}
+
 module.exports = {
   memberScheduleRange,
   classStartInstant,
   presentMemberSchedule,
   attendanceMark,
+  signupCounts,
   nyDateString,
 };

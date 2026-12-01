@@ -83,7 +83,7 @@ function decideWalkIn(input) {
 }
 
 // List counts for one session. reservations carry id, athleteProfileId,
-// firstName, lastName, profileImage, walkIn, checkedInAt, and trainingGroups.
+// firstName, lastName, profileImage, walkIn, checkedInAt, trainingGroups, and note.
 // reservedCount
 // leaves walk-ins out. presentCount includes a walk-in who is checked in.
 // Athletes are the reserved people first, then walk-ins, by last name, first
@@ -124,7 +124,16 @@ function toAthlete(row) {
     present: checkedInAt != null,
     checkedInAt: checkedInAt,
     trainingGroups: Array.isArray(row.trainingGroups) ? row.trainingGroups : [],
+    note: visibleNote(row.note),
   };
+}
+
+function visibleNote(note) {
+  if (note == null) {
+    return null;
+  }
+  const trimmed = String(note).trim();
+  return trimmed === '' ? null : trimmed;
 }
 
 function byListOrder(a, b) {
