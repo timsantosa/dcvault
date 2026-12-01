@@ -373,6 +373,8 @@ The website admin panel’s Registered Athletes table shows the membership colum
 
 The table looks up that package and shows its name and how many credits the purchase gave. The count is the grant created for that purchase, so a later edit to the package does not change an old row. Unlimited stays the word Unlimited. A row that is not `pkg:<id>`, including the older `8classes` values, keeps the stored text.
 
+Shipped 2026-12-01. The admin membership cell shows the current package name and that purchase’s grant count (`Open 8 · 8`, or `Open 8 · Unlimited`). A missing package or a purchase with no grant keeps the stored text. Checkout still writes `pkg:<id>`.
+
 ### L27. History export
 
 **Phase:** Later phase  

@@ -1,7 +1,7 @@
 # Class Reservation — Phase 2 tasks
 
 **Status:** Ready to build, in the order below.  
-**Last updated:** 2026-11-30  
+**Last updated:** 2026-12-01  
 **Product rules:** [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) — the L item is the rule. If this file and that item disagree, that item wins, then fix this file.  
 **Dark launch:** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md) — §18 is complete. Do not reopen it.  
 **Screens:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
@@ -28,13 +28,13 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 7 | [L50](#l50--quarter-label-on-each-class) | Rules written | Agenda and class detail name the quarter of that date |
 | 8 | [L53](#l53--show-the-reservation-note) | Rules written | Class detail and the attendees list show a saved note |
 | 9 | [L26](#l26--progress-meter-current-and-next-quarter) | Rules written | Profile meter moves between this quarter and the next |
-| 10 | [L31](#l31--reservation-canceled-by-staff) | Rules written | Staff cancel posts one Notifications message |
-| 11 | [L30](#l30--notify-coaches-on-reserve) | Rules written, one question | Coaches are told when the flag is on |
-| 12 | [L28](#l28--message-a-coach-on-the-class) | Rules written | Member picks a coach and opens a normal conversation |
-| 13 | [L54](#l54--package-name-on-the-admin-purchases-table) | Rules written | Registered Athletes shows the package name and grant size |
+| 10 | [L54](#l54--package-name-on-the-admin-purchases-table) | Rules written | Registered Athletes shows the package name and grant size |
+| 11 | [L31](#l31--reservation-canceled-by-staff) | Rules written | Staff cancel posts one Notifications message |
+| 12 | [L30](#l30--notify-coaches-on-reserve) | Rules written, one question | Coaches are told when the flag is on |
+| 13 | [L28](#l28--message-a-coach-on-the-class) | Rules written | Member picks a coach and opens a normal conversation |
 | 14 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
 
-L1, L47, L48, L52, L49, L51, L50, L53, and L26 are done. L31 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
+L1, L47, L48, L52, L49, L51, L50, L53, L26, and L54 are done. L31 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
 
 ---
 
@@ -138,6 +138,16 @@ L1, L47, L48, L52, L49, L51, L50, L53, and L26 are done. L31 is next. L46 is las
   - Out of scope: class history’s existing quarter filter, and the next task.
   - *Completion notes:* 2026-11-30. The progress response includes the next quarter and `openOn`. The block opens on the next quarter only when no grant window overlaps this quarter and one overlaps the next. A used-up grant, a removal, and a grant that ended earlier this quarter still overlap, so those stay on the current quarter. Chevrons and a horizontal swipe move between those two quarters. The disabled chevron stays visible. Tapping still opens class history on its current default. The next task is L31.
 
+### L54 — Package name on the admin purchases table
+
+- [x] **L54 — Package name on the admin purchases table**
+  - Rule: [L54](./CLASS_RESERVATION_LATER_PHASES.md#l54-package-name-on-the-admin-purchases-table). No member screen. Credits: [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md) §5. The stored `membership` value is `pkg:<id>`.
+  - The website admin panel’s Registered Athletes table shows the package name and how many credits the purchase gave. The count is the grant created for that purchase, so a later edit to the package does not change an old row. Unlimited stays the word Unlimited.
+  - The stored value stays `pkg:<id>`. Checkout and the credit grant keep parsing that exact shape. A row that is not `pkg:<id>`, including the older `8classes` values, keeps the stored text.
+  - Unit-test the label: package name plus that grant’s count, Unlimited, a missing package, and a non-`pkg:` value left as stored.
+  - Out of scope: writing a different membership string, the app, and the next task.
+  - *Completion notes:* 2026-12-01. The Registered Athletes membership cell shows the package’s current name and that purchase’s grant: `Open 8 · 8`, or `Open 8 · Unlimited`. A missing package, a purchase with no grant, and older values such as `8classes` stay as stored. `membership` is still `pkg:<id>`. The quarter chart and the membership breakdown still read that stored value. The next task is L31.
+
 ### L31 — Reservation canceled by staff
 
 - [ ] **L31 — Reservation canceled by staff**
@@ -162,15 +172,6 @@ L1, L47, L48, L52, L49, L51, L50, L53, and L26 are done. L31 is next. L46 is las
   - The coach list is the series coaches, unless that date has its own list. An empty coach list has no one to pick.
   - Reuse the existing conversation. Do not add a messaging system.
   - Out of scope: L30’s automatic notice, replying inside Notifications, and the next task.
-
-### L54 — Package name on the admin purchases table
-
-- [ ] **L54 — Package name on the admin purchases table**
-  - Rule: [L54](./CLASS_RESERVATION_LATER_PHASES.md#l54-package-name-on-the-admin-purchases-table). No member screen. Credits: [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md) §5. The stored `membership` value is `pkg:<id>`.
-  - The website admin panel’s Registered Athletes table shows the package name and how many credits the purchase gave. The count is the grant created for that purchase, so a later edit to the package does not change an old row. Unlimited stays the word Unlimited.
-  - The stored value stays `pkg:<id>`. Checkout and the credit grant keep parsing that exact shape. A row that is not `pkg:<id>`, including the older `8classes` values, keeps the stored text.
-  - Unit-test the label: package name plus that grant’s count, Unlimited, a missing package, and a non-`pkg:` value left as stored.
-  - Out of scope: writing a different membership string, the app, and the next task.
 
 ### L46 — Website class calendar
 
