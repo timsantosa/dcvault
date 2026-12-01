@@ -376,12 +376,14 @@ The table looks up that package and shows its name and how many credits the purc
 
 Export the in-app class history as PDF or CSV. Phase 1 history is the on-screen list (purchases, staff adjustments, attended, missed, unused credits expired), filtered by current quarter, earlier quarters, or custom dates. Columns and filters for the file were not specified.
 
-### L55. Upcoming classes and class history on one screen
+### L55. One screen for an athlete’s classes and credits
 
 **Phase:** Phase 3  
 **Ready:** Named only
 
-The team-tab upcoming list and class history are the same athlete’s reservations, split by the date. Upcoming is today forward. History is the past, plus purchases and credit lines. Decide whether those two screens become one list with a time window, or stay separate. Do not treat that as decided here.
+Three team-tab screens show one athlete’s classes. Upcoming is their reservations from today forward. Class history is the past visits, plus purchases, staff adjustments, and expired credits. Adjust credits lists the packages they have now and is where staff add, remove, or expire credits. History already records those credit changes as lines.
+
+Decide whether upcoming and history become one list with a time window, and whether the packages list stays on Adjust credits or sits with that history. The adjust form may stay its own screen. Do not treat any of that as decided here.
 
 The member’s own Upcoming classes stays on the schedule tab. That screen can cancel, and it is not this item.
 
