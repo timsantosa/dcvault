@@ -1,7 +1,7 @@
 # Class Reservation — Later Phases
 
 **Status:** Phases filled in 2026-11-22. `unassigned` still needs a phase.  
-**Last updated:** 2026-11-29  
+**Last updated:** 2026-11-30  
 **Phase 1 (dark launch):** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
 **Phase 2 sessions:** [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md) — build order for the fourteen `Phase 2` items. This file stays the rule.  
 **Screens for phase 1:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
@@ -128,6 +128,8 @@ Shipped 2026-11-27. The description sits under the place and above the class not
 The agenda row and the class detail screen name the quarter that class date falls in. The quarter comes from the class date and the fixed season dates: winter Dec–Feb, spring Mar–May, summer Jun–Aug, fall Sep–Nov. The label is the season and the year that season starts, such as `Fall 2026` or `Winter 2026` (Dec 2026 through Feb 2027).
 
 A class does not get a quarter from the athlete’s package. Two classes on the same day share a label. The month grid does not add the label.
+
+Shipped 2026-11-30. The agenda row shows the quarter under the title. Class detail shows it under the date. The schedule Upcoming list uses that same row. December and the following January are both Winter of the December year. The month grid and the credit chip are unchanged.
 
 ### L51. Dates on Upcoming classes
 

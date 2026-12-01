@@ -121,6 +121,7 @@ function presentSession(session, grants, now, allocations, signup, notEligible) 
     startTime: session.startTime,
     endTime: session.endTime,
     title: session.title,
+    quarterName: quarterSpan(isoDay(session.occursOn)).name,
     description: session.description == null ? null : session.description,
     location: session.location == null ? null : session.location,
     locationAddress: session.locationAddress == null ? null : session.locationAddress,

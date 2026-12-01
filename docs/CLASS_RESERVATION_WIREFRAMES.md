@@ -3,7 +3,7 @@
 **Companion to:** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
 **Audience:** Client design review (walkthrough)  
 **Status:** Proposed UI for MVP / dark launch — not pixel-final  
-**Last updated:** 2026-11-27  
+**Last updated:** 2026-11-30  
 **Aligned with PRD:** v1.3
 
 This document is the screen-by-screen version of the PRD. It is meant to be walked through live: start at Flow A and follow the numbered taps. Engineering detail and data models live in the PRD. Later-phase requirements live in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) and are only mentioned here when they affect what someone sees on a phone. If this file and the PRD disagree about the dark launch, the **PRD is the source of truth**.
@@ -147,6 +147,7 @@ There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past r
 │  ┌─ Open ───────────────────────┐   │
 │  │ 4:00–6:00 PM           6/18  │   │
 │  │ Open Vault                   │   │
+│  │ Summer 2026                  │   │
 │  │ DC Vault                     │   │
 │  │ Open gym. Work the step and  │   │
 │  │ plant…                       │   │
@@ -156,6 +157,7 @@ There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past r
 │  ┌─ Elite ──────────────────────┐   │
 │  │ 6:30–8:00 PM            2/8  │   │
 │  │ Elite Development            │   │
+│  │ Summer 2026                  │   │
 │  │ Not eligible · Open group    │   │
 │  └──────────────────────────────┘   │
 │  ┌─ Meet (view only) ───────────┐   │
@@ -178,6 +180,7 @@ There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past r
   - **Expiring** = how many of those remaining credits expire on the soonest date (`4 expire Sep 30`), not just the date.
 - Month markers use the class color. An open ring means the class is that day and Emma has not reserved. A filled dot means she has a reservation in that color. The row’s left bar uses the same color. The markers stay dots only.
 - The class description shows under the place, two lines, and a longer description is cut off. No description adds no line. The class note stays under the description when one is set.
+- Each class names the quarter of its date, under the title. Two classes on the same day share that name, such as `Summer 2026`. The month grid does not show it.
 - Past classes stay in the same list, dimmed — no toggle.
 - Ineligible classes stay on the list with a reason. We do not hide them.
 - Meets and breaks show up so the week looks complete, but they are not reservable.
@@ -197,6 +200,7 @@ There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past r
 │                                     │
 │  Open Vault                         │
 │  Tuesday, Aug 25                    │
+│  Summer 2026                        │
 │  4:00 PM – 6:00 PM                  │
 │  DC Vault                           │
 │                                     │
@@ -250,6 +254,7 @@ Cancel cutoff still lives on class detail (“Cancel up to 24 hours before start
 │  ┌─ Open ───────────────────────┐   │
 │  │ 4:00–6:00 PM           7/18  │   │
 │  │ Open Vault                   │   │
+│  │ Summer 2026                  │   │
 │  │ DC Vault          Reserved   │   │
 │  │              [ Cancel ]      │   │
 │  └──────────────────────────────┘   │

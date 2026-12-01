@@ -1,7 +1,7 @@
 # Class Reservation — Phase 2 tasks
 
 **Status:** Ready to build, in the order below.  
-**Last updated:** 2026-11-29  
+**Last updated:** 2026-11-30  
 **Product rules:** [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) — the L item is the rule. If this file and that item disagree, that item wins, then fix this file.  
 **Dark launch:** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md) — §18 is complete. Do not reopen it.  
 **Screens:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
@@ -34,7 +34,7 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 13 | [L54](#l54--package-name-on-the-admin-purchases-table) | Rules written | Registered Athletes shows the package name and grant size |
 | 14 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
 
-L1, L47, L48, L52, L49, and L51 are done. L50 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
+L1, L47, L48, L52, L49, L51, and L50 are done. L53 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
 
 ---
 
@@ -108,12 +108,13 @@ L1, L47, L48, L52, L49, and L51 are done. L50 is next. L46 is last. The skill pi
 
 ### L50 — Quarter label on each class
 
-- [ ] **L50 — Quarter label on each class**
+- [x] **L50 — Quarter label on each class**
   - Rule: [L50](./CLASS_RESERVATION_LATER_PHASES.md#l50-quarter-label-on-each-class). Screens: Flow A agenda and class detail.
   - The agenda row and the class detail screen name the quarter that class date falls in. Seasons stay the fixed phase 1 dates: winter Dec–Feb, spring Mar–May, summer Jun–Aug, fall Sep–Nov. The label is the season and the year that season starts, such as `Fall 2026` or `Winter 2026` (Dec 2026 through Feb 2027).
   - The quarter comes from the class date, not from the athlete’s package. Two classes on the same day share a label. The month grid does not add the label.
   - Unit-test the label for a date, including a December date whose winter runs into the next calendar year. Use the existing season helper. Do not add a second clock, and do not make the dates configurable (that is L21, Phase 5).
   - Out of scope: the chip text (L52), and the next task.
+  - *Completion notes:* 2026-11-30. Each schedule session includes the quarter of its date, from the existing season window. The agenda row shows that name under the title, and class detail shows it under the date. December and the following January are both Winter of the December year. The schedule Upcoming list uses the same row. The month grid and the credit chip are unchanged. The next task is L53.
 
 ### L53 — Show the reservation note
 

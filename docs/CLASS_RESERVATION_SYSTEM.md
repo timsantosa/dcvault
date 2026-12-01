@@ -3,7 +3,7 @@
 **Version:** 1.3 (credit inventory design)  
 **Status:** Pre-engineering  
 **Scope:** Product and UX requirements only (no implementation specifics)  
-**Last updated:** 2026-11-27  
+**Last updated:** 2026-11-30  
 **Client walkthrough:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md) — MVP screen wireframes and flows (members, coaches, admin)  
 **Credit inventory:** [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md) — schema and spending rules (Task 2.1)  
 **Beta checklist:** [CLASS_RESERVATION_BETA_CHECKLIST.md](./CLASS_RESERVATION_BETA_CHECKLIST.md) — manual dark-launch pass (Task 13.1)  
@@ -151,7 +151,7 @@ Two classes of the same color share one marker. If either is reserved, the marke
 
 ### Display per class
 
-- Title, start/end time, location, description. The agenda row shows the description on two lines, under the place and above the class note. No description adds no line. Class detail shows the full text. The month markers stay dots only.
+- Title, start/end time, location, description, and the quarter of that class date (`Summer 2026`). The agenda row shows the quarter under the title. Class detail shows it under the date. The agenda row shows the description on two lines, under the place and above the class note. No description adds no line. Class detail shows the full text. The month markers stay dots only.
 - Spots remaining / capacity status
 - **Eligibility indicator** — if the selected athlete cannot reserve, show **why** (visible but blocked; not hidden)
 - Attendance indicator for past classes (for selected athlete — see §10)

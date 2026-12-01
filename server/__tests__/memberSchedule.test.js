@@ -7,6 +7,7 @@ const {
   attendanceMark,
 } = require('../lib/memberSchedule');
 const { quarterSpan } = require('../lib/creditInventory');
+const { isoDay } = require('../lib/dates');
 
 function session(overrides) {
   return Object.assign({
@@ -437,5 +438,28 @@ describe('presentMemberSchedule', () => {
       'Fall 2026 · 4 remaining · 1 reserved · 4 expire Nov 30',
       'Winter 2026 · 7 remaining · 1 reserved · 7 expire Feb 28',
     ]);
+  });
+
+  it('names each class with the quarter its date falls in', () => {
+    const presented = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [
+        session({ seriesId: 1, occursOn: '2026-07-20' }),
+        session({ seriesId: 2, occursOn: '2026-07-20' }),
+        session({ seriesId: 3, occursOn: '2026-12-15' }),
+        session({ seriesId: 4, occursOn: '2027-01-15' }),
+      ],
+    });
+    expect(presented.sessions.map((item) => item.quarterName)).toEqual([
+      quarterSpan(isoDay('2026-07-20')).name,
+      quarterSpan(isoDay('2026-07-20')).name,
+      quarterSpan(isoDay('2026-12-15')).name,
+      quarterSpan(isoDay('2027-01-15')).name,
+    ]);
+    expect(presented.sessions[0].quarterName).toBe('Summer 2026');
+    expect(presented.sessions[1].quarterName).toBe(presented.sessions[0].quarterName);
+    expect(presented.sessions[2].quarterName).toBe('Winter 2026');
+    expect(presented.sessions[3].quarterName).toBe('Winter 2026');
   });
 });
