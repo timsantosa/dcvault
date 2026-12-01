@@ -34,7 +34,7 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 13 | [L54](#l54--package-name-on-the-admin-purchases-table) | Rules written | Registered Athletes shows the package name and grant size |
 | 14 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
 
-L1, L47, L48, L52, L49, L51, and L50 are done. L53 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
+L1, L47, L48, L52, L49, L51, L50, L53, and L26 are done. L31 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
 
 ---
 
@@ -129,13 +129,14 @@ L1, L47, L48, L52, L49, L51, and L50 are done. L53 is next. L46 is last. The ski
 
 ### L26 — Progress meter, current and next quarter
 
-- [ ] **L26 — Progress meter, current and next quarter**
+- [x] **L26 — Progress meter, current and next quarter**
   - Rule: [L26](./CLASS_RESERVATION_LATER_PHASES.md#l26-progress-meter-current-and-next-quarter). Screen: Flow E1.
   - Small arrows sit on the left and right of the quarter label. The right arrow shows the next quarter. The left arrow returns to the current quarter. The arrow that has nowhere to go is disabled. A horizontal swipe moves between those same two quarters. No earlier quarter, and no quarter past the next one.
   - The block opens on the current quarter. If no grant covers the current quarter and a grant covers the next quarter, it opens on the next quarter. Running out of credits does not by itself switch quarters. If neither quarter has a grant, it stays on the current quarter and keeps today’s empty state.
   - The meter, attended count, remaining, reserved, and the expire line all follow the quarter on screen. Remaining and reserved use the L52 quarter balance. Tapping the block still opens class history. Unlimited and “No classes this quarter” stay as they are for whichever quarter is showing.
   - Unit-test which quarter opens, and which arrow is disabled. Do not add a third quarter.
   - Out of scope: class history’s existing quarter filter, and the next task.
+  - *Completion notes:* 2026-11-30. The progress response includes the next quarter and `openOn`. The block opens on the next quarter only when no grant window overlaps this quarter and one overlaps the next. A used-up grant, a removal, and a grant that ended earlier this quarter still overlap, so those stay on the current quarter. Chevrons and a horizontal swipe move between those two quarters. The disabled chevron stays visible. Tapping still opens class history on its current default. The next task is L31.
 
 ### L31 — Reservation canceled by staff
 

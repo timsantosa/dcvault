@@ -450,7 +450,7 @@ Optional note still exists on class detail (“Working 13' 7" this week”). To 
 │   Age    Height   Weight   Pole     │
 │   16      5'7"     125    14' 155   │
 │                                     │
-│  ──────── WINTER QUARTER ─────────  │
+│       ‹   WINTER QUARTER   ›        │
 │                                     │
 │           8 left                    │
 │        ╭──────────╮                 │
@@ -469,13 +469,13 @@ Optional note still exists on class detail (“Working 13' 7" this week”). To 
 └─────────────────────────────────────┘
 ```
 
-Semicircle is remaining vs total purchased for the **current** period. “Attended” means checked in, not merely reserved. Training group labels appear only when the profile has groups set. Tapping the quarter block opens **Class history** (Flow E3). **Upcoming classes** already ships from task 7.2.
+Semicircle is remaining vs total purchased for the quarter on screen. “Attended” means checked in, not merely reserved. Training group labels appear only when the profile has groups set. Tapping the quarter block opens **Class history** (Flow E3). **Upcoming classes** already ships from task 7.2.
 
-**Empty state (MVP):** when no finite or unlimited grant covers this quarter, hide the semicircle and show `No classes this quarter`. The attended count and the chip line still show.
+**Empty state:** when no finite or unlimited grant covers the quarter on screen, hide the semicircle and show `No classes this quarter`. The attended count and the chip line still show. That sentence stays the same on the next quarter.
 
 The line under the meter is the quarter chip with the name left off. The heading already names the quarter. The arc’s remaining count is that same number.
 
-**Later (L26):** arrows and a horizontal swipe move the progress block between the current quarter and the next quarter. It opens on the current quarter unless nothing covers this quarter and something covers the next one.
+Small arrows sit on the left and right of the quarter label. The right arrow shows the next quarter. The left arrow returns to the current quarter. The arrow with nowhere to go is disabled. A horizontal swipe moves between those same two quarters. It opens on the current quarter unless nothing covers this quarter and something covers the next one. There is no earlier quarter and no quarter after the next one.
 
 Training group is **read-only** for the athlete. Staff change it on **Edit Profile** (Flow J), not a separate screen.
 
@@ -1204,7 +1204,6 @@ Call these out so the review stays on launch scope. The writeups, and the place 
 - Auto-delete of messages (class conversations ~2 weeks; other types 6 months)
 - Messaging one coach on the class, a lesson-reserved notice, notifying coaches when someone reserves, and a notice when staff cancel one reservation (L28–L31). Credit changes already post in that athlete’s Notifications conversation. Staff cancel returns the credit and does not send.
 - Personal Apple/Google calendar subscription
-- Progress meter arrows and swipe between the current quarter and the next (L26)
 - Replacing the public website calendar or turning off Zen Planner for everyone
 - A website calendar where coaches build classes. The app is the only editor for the dark launch.
 - Weekday rows that start on the series start day. The dark launch lists Sunday first.

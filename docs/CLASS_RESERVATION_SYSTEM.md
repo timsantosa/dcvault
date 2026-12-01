@@ -171,7 +171,7 @@ Show:
 
 Example: `8 remaining · 3 reserved · 4 expire Sep 30`.
 
-L52 scopes the member chip to one quarter and leads with that quarter’s name (`Summer 2026 · 8 remaining · 3 reserved · 4 expire Sep 30`). The schedule and Upcoming use the selected day. Class detail and the cancel preview use the class date. The profile meter uses the current quarter and leaves the name off. Details: [L52](./CLASS_RESERVATION_LATER_PHASES.md#l52-credit-chip-for-one-quarter).
+L52 scopes the member chip to one quarter and leads with that quarter’s name (`Summer 2026 · 8 remaining · 3 reserved · 4 expire Sep 30`). The schedule and Upcoming use the selected day. Class detail and the cancel preview use the class date. The profile meter uses the quarter on screen and leaves the name off. Details: [L52](./CLASS_RESERVATION_LATER_PHASES.md#l52-credit-chip-for-one-quarter).
 
 If the athlete has a spendable **unlimited** grant, the chip shows `Unlimited` instead of a remaining count (`Unlimited · 3 reserved · through Nov 30`). Finite grants are still spent first. Details: [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md) §8.
 
@@ -573,17 +573,19 @@ An athlete is an **active member** if they have purchased a package for the curr
 ### Profile displays (current period)
 
 - Shown on the athlete’s **own** profiles when they have `reserve_classes`, and on any profile for staff with `manage_credits`. Not for every profile viewer.
-- **Classes attended** (current quarter)
-- **Classes remaining** — sum across active packages
-- **Reserved** vs remaining, consistent with the Schedule chip
-- **Progress visualization** — semicircle meter (remaining vs total purchased for the displayed period). If a spendable unlimited grant covers the period, show **Unlimited** instead of a fraction. If no grant covers now, hide the meter and show **No classes this quarter** (attended still shows).
-- **Expiration timing** — `N expire [date]` for the soonest-expiring remaining credits, or `through [date]` when the visible balance is unlimited
+- **Classes attended** for the quarter on screen
+- **Classes remaining** — unused balance of grants whose window overlaps that quarter
+- **Reserved** vs remaining, the same quarter balance as the Schedule chip, with the quarter name left off
+- **Progress visualization** — semicircle meter (remaining vs total purchased for the quarter on screen). If a spendable unlimited grant covers that quarter, show **Unlimited** instead of a fraction. If no finite or unlimited grant covers it, hide the meter and show **No classes this quarter** (attended still shows).
+- **Expiration timing** — `N expire [date]` for the soonest-expiring remaining credits in that quarter, or `through [date]` when the visible balance is unlimited
 
 
 
-### Progress meter display rules (later)
+### Progress meter quarters
 
-MVP shows the **current quarter’s** inventory only. Arrows and a swipe between the current quarter and the next quarter are L26 in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md).
+The block opens on the current quarter. If no grant’s window overlaps the current quarter and a grant’s window overlaps the next quarter, it opens on the next quarter. Website purchases and staff grants both count. A used-up grant, a removal, and a grant that ended earlier in the quarter still overlap, so running out does not switch quarters. If neither quarter has a grant, it stays on the current quarter and keeps the empty state.
+
+Small arrows sit on the left and right of the quarter label. The right arrow shows the next quarter. The left arrow returns to the current quarter. The arrow with nowhere to go is disabled. A horizontal swipe moves between those same two quarters. There is no earlier quarter and no quarter after the next one. Tapping the block still opens class history. Details: [L26](./CLASS_RESERVATION_LATER_PHASES.md#l26-progress-meter-current-and-next-quarter).
 
 
 

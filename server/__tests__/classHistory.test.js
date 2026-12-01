@@ -75,10 +75,15 @@ describe('presentClassProgress', () => {
 
   it('returns zeros when there are no grants', () => {
     const result = presentClassProgress({ now: NOW, grants: [], reservations: [] });
+    expect(result.openOn).toBe('current');
     expect(result.unlimited).toBe(false);
     expect(result.purchased).toBe(0);
     expect(result.remaining).toBe(0);
     expect(result.attended).toBe(0);
+    expect(result.next.seasonLabel).toBe('Winter quarter');
+    expect(result.next.purchased).toBe(0);
+    expect(result.next.remaining).toBe(0);
+    expect(result.next.attended).toBe(0);
   });
 
   it('leaves out a grant that has not started yet', () => {
@@ -114,6 +119,7 @@ describe('presentClassProgress', () => {
       ],
     });
     expect(result.attended).toBe(2);
+    expect(result.next.attended).toBe(1);
   });
 
   it('does not count a paused hold as reserved', () => {
@@ -144,6 +150,88 @@ describe('presentClassProgress', () => {
     expect(result.remaining).toBe(4);
     expect(result.reserved).toBe(1);
     expect(result.purchased).toBe(4);
+    expect(result.openOn).toBe('current');
+    expect(result.next.summaryText).toBe('8 remaining · 1 reserved · 8 expire Feb 28');
+    expect(result.next.remaining).toBe(8);
+    expect(result.next.reserved).toBe(1);
+    expect(result.next.purchased).toBe(8);
+  });
+
+  it('stays on the current quarter when that grant is used up', () => {
+    const result = presentClassProgress({
+      now: NOW,
+      grants: [
+        grant(1, 4),
+        grant(2, 8, { startsAt: new Date(2026, 11, 1), expiresAt: new Date(2027, 2, 1) }),
+      ],
+      allocations: [{ reservationId: 10, creditGrantId: 1, amount: 4, holding: true }],
+      reservations: [],
+    });
+    expect(result.openOn).toBe('current');
+    expect(result.remaining).toBe(0);
+    expect(result.purchased).toBe(4);
+    expect(result.next.remaining).toBe(8);
+  });
+
+  it('stays on the current quarter when the only current grant is a removal', () => {
+    const result = presentClassProgress({
+      now: NOW,
+      grants: [
+        grant(1, -2),
+        grant(2, 8, { startsAt: new Date(2026, 11, 1), expiresAt: new Date(2027, 2, 1) }),
+      ],
+      reservations: [],
+    });
+    expect(result.openOn).toBe('current');
+    expect(result.purchased).toBe(0);
+  });
+
+  it('opens on the next quarter when only that quarter has a grant', () => {
+    const result = presentClassProgress({
+      now: NOW,
+      grants: [grant(1, 8, { startsAt: new Date(2026, 11, 1), expiresAt: new Date(2027, 2, 1) })],
+      reservations: [
+        { occursOn: '2026-12-10', checkedInAt: new Date(2026, 11, 10), classStart: new Date(2026, 11, 10, 16), paused: false },
+      ],
+    });
+    expect(result.openOn).toBe('next');
+    expect(result.purchased).toBe(0);
+    expect(result.next).toEqual({
+      seasonLabel: 'Winter quarter',
+      unlimited: false,
+      purchased: 8,
+      remaining: 8,
+      reserved: 1,
+      attended: 1,
+      summaryText: '8 remaining · 1 reserved · 8 expire Feb 28',
+    });
+  });
+
+  it('stays on the current quarter when a grant ended earlier this quarter', () => {
+    const result = presentClassProgress({
+      now: NOW,
+      grants: [
+        grant(1, 8, { expiresAt: new Date(2026, 9, 1) }),
+        grant(2, 8, { startsAt: new Date(2026, 11, 1), expiresAt: new Date(2027, 2, 1) }),
+      ],
+      reservations: [],
+    });
+    expect(result.openOn).toBe('current');
+    expect(result.purchased).toBe(8);
+    expect(result.remaining).toBe(8);
+    expect(result.next.remaining).toBe(8);
+  });
+
+  it('stays on the current quarter when a grant covers both', () => {
+    const result = presentClassProgress({
+      now: NOW,
+      grants: [grant(1, 8, { expiresAt: new Date(2027, 2, 1) })],
+      reservations: [],
+    });
+    expect(result.openOn).toBe('current');
+    expect(result.purchased).toBe(8);
+    expect(result.next.purchased).toBe(8);
+    expect(result.next.seasonLabel).toBe('Winter quarter');
   });
 });
 

@@ -18,15 +18,28 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const PERIOD_COUNT = 9;
 
 // input: { now, grants, allocations, reservations: [{ occursOn, checkedInAt, classStart, paused }] }
+// Current-quarter fields stay at the top. next is the following quarter. openOn is
+// current unless nothing overlaps this quarter and something overlaps the next.
 function presentClassProgress(input) {
   const now = input.now;
   const grants = input.grants || [];
   const reservations = input.reservations || [];
-  const span = quarterSpan(now);
+  const allocations = input.allocations || [];
+  const current = quarterSpan(now);
+  const next = quarterSpan(current.expiresAt);
+  const openOn = !spanCovered(grants, current) && spanCovered(grants, next) ? 'next' : 'current';
+  return Object.assign(
+    { openOn: openOn },
+    progressForSpan(now, grants, allocations, reservations, current),
+    { next: progressForSpan(now, grants, allocations, reservations, next) }
+  );
+}
+
+function progressForSpan(now, grants, allocations, reservations, span) {
   const summary = creditChip({
     now: now,
     grants: grants,
-    allocations: input.allocations || [],
+    allocations: allocations,
     reservations: reservations.map((row) => ({
       classStart: row.classStart,
       paused: row.paused,
@@ -35,17 +48,14 @@ function presentClassProgress(input) {
     from: span.from,
     to: span.to,
   });
-
-  const season = seasonOf(now);
   const attended = reservations.filter((row) => {
     return row.checkedInAt != null && row.occursOn >= span.from && row.occursOn <= span.to;
   }).length;
-
   const finite = grants.filter((grant) => grant.quantity != null && overlaps(grant, span));
   const purchased = Math.max(0, finite.reduce((sum, grant) => sum + Number(grant.quantity), 0));
 
   return {
-    seasonLabel: season.charAt(0).toUpperCase() + season.slice(1) + ' quarter',
+    seasonLabel: seasonName(seasonOf(span.startsAt)) + ' quarter',
     unlimited: summary.unlimited,
     purchased: summary.unlimited ? null : purchased,
     remaining: summary.remaining,
@@ -53,6 +63,10 @@ function presentClassProgress(input) {
     attended: attended,
     summaryText: summary.text,
   };
+}
+
+function spanCovered(grants, span) {
+  return grants.some((grant) => overlaps(grant, span));
 }
 
 // Reservations still on the books from today forward. Canceled classes stay, marked canceled.

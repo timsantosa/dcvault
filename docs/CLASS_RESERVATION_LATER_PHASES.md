@@ -153,7 +153,7 @@ The quarter is the quarter of the day selected on the calendar. Moving to a day 
 
 Remaining is the unused balance of grants whose window overlaps that quarter. A grant that spans two quarters shows its balance on both chips. Reserved is upcoming reservations whose class date falls in that quarter. A winter reservation is not counted on a fall chip. The expiring line uses the same soonest-expiration rule on that same set of grants.
 
-The schedule chip and Upcoming classes use the quarter of the selected calendar day. Class detail and the cancel preview use the quarter of that class date. The profile meter uses the current quarter and leaves the name off, because the heading already names it. The staff credits summary passes no dates, so it stays the unscoped line.
+The schedule chip and Upcoming classes use the quarter of the selected calendar day. Class detail and the cancel preview use the quarter of that class date. The profile meter uses the quarter on screen and leaves the name off, because the heading already names it. That quarter is the current one, or the next one when [L26](#l26-progress-meter-current-and-next-quarter) is showing it. The staff credits summary passes no dates, so it stays the unscoped line.
 
 Shipped 2026-11-27. One function, `creditChip`, takes an optional `from`/`to` and an optional name. No dates means grants that cover now and every upcoming reservation.
 
@@ -361,6 +361,8 @@ The profile progress block can show the current quarter or the next quarter. Sma
 The block opens on the current quarter. If no grant covers the current quarter and a grant covers the next quarter, it opens on the next quarter. Website purchases and staff grants both count. Running out of credits does not by itself switch quarters. If neither quarter has a grant, it stays on the current quarter and keeps today’s empty state.
 
 The meter, attended count, remaining, reserved, and the expire line all follow the quarter on screen. Tapping the block still opens class history. Unlimited and “No classes this quarter” stay as they are in phase 1 for whichever quarter is showing.
+
+Shipped 2026-11-30. One progress response carries both quarters. A grant covers a quarter when its window overlaps that quarter, including a used-up grant, a removal, and a grant that ended earlier in the quarter. The app switches with the chevrons or a horizontal swipe. Class history’s quarter filter is unchanged.
 
 ### L54. Package name on the admin purchases table
 
