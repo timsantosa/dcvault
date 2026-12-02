@@ -5,8 +5,10 @@ const {
   classStartInstant,
   presentMemberSchedule,
   attendanceMark,
+  signupCounts,
 } = require('../lib/memberSchedule');
-const { summarizeCredits, formatCreditChip } = require('../lib/creditInventory');
+const { quarterSpan } = require('../lib/creditInventory');
+const { isoDay } = require('../lib/dates');
 
 function session(overrides) {
   return Object.assign({
@@ -239,7 +241,7 @@ describe('presentMemberSchedule', () => {
     });
     expect(presented.sessions[0].blockReason).toBe('Register to reserve');
     expect(presented.needsRegistration).toBe(true);
-    expect(presented.chipText).toBe('0 remaining · 0 reserved');
+    expect(presented.chipText).toBe(quarterSpan(open).name + ' · 0 remaining · 0 reserved');
   });
 
   it('builds the chip from grants with no reservations', () => {
@@ -250,11 +252,7 @@ describe('presentMemberSchedule', () => {
       grants: grants,
       sessions: [],
     });
-    expect(presented.chipText).toBe(formatCreditChip(summarizeCredits({
-      now: now,
-      grants: grants,
-      allocations: [],
-    })));
+    expect(presented.chipText).toBe(quarterSpan(now).name + ' · 8 remaining · 0 reserved');
     expect(presented.chipText).toContain('0 reserved');
     expect(presented.needsRegistration).toBe(false);
   });
@@ -265,9 +263,60 @@ describe('presentMemberSchedule', () => {
       grants: [grant({ quantity: null })],
       sessions: [session()],
     });
-    expect(presented.chipText).toBe('Unlimited · 0 reserved');
+    expect(presented.chipText).toBe(quarterSpan(open).name + ' · Unlimited · 0 reserved');
     expect(presented.needsRegistration).toBe(false);
     expect(presented.sessions[0].blockReason).toBeNull();
+  });
+
+  it('shows this athlete’s reservation note only when they are reserved and it is not blank', () => {
+    const withNote = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [session()],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: true, note: '  14\'7"  ' }],
+    });
+    expect(withNote.sessions[0].reservationNote).toBe('14\'7"');
+    expect(withNote.sessions[0].note).toBe('Bring a 14\' pole');
+
+    const blank = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [session()],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: true, note: '   ' }],
+    });
+    expect(blank.sessions[0].reservationNote).toBeNull();
+
+    const notReserved = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [session()],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: false, note: '14\'7"' }],
+    });
+    expect(notReserved.sessions[0].reserved).toBe(false);
+    expect(notReserved.sessions[0].reservationNote).toBeNull();
+    expect(notReserved.sessions[0].note).toBe('Bring a 14\' pole');
+  });
+
+  it('keeps another athlete’s note off this profile’s signup', () => {
+    const counts = signupCounts([
+      { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 9, note: 'secret', checkedInAt: null },
+      { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 4, note: '14\'7"', checkedInAt: new Date() },
+    ], 4);
+    expect(counts).toEqual([{
+      seriesId: 1,
+      occursOn: '2026-07-20',
+      spotsTaken: 2,
+      reserved: true,
+      checkedIn: true,
+      note: '14\'7"',
+    }]);
+
+    const other = signupCounts([
+      { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 9, note: 'secret', checkedInAt: null },
+    ], 4);
+    expect(other[0].reserved).toBe(false);
+    expect(other[0].note).toBeNull();
+    expect(other[0].spotsTaken).toBe(1);
   });
 
   it('counts spots, marks this profile reserved, and blocks a full class', () => {
@@ -412,12 +461,57 @@ describe('presentMemberSchedule', () => {
         9: new Date('2026-07-20T20:00:00.000Z'),
       },
       chipReservations: [
-        { classStart: new Date('2026-07-20T20:00:00.000Z'), paused: false },
-        { classStart: new Date('2026-07-20T16:00:00.000Z'), paused: false },
-        { classStart: new Date('2026-07-21T20:00:00.000Z'), paused: true },
+        { occursOn: '2026-07-20', classStart: new Date('2026-07-20T20:00:00.000Z'), paused: false },
+        { occursOn: '2026-07-20', classStart: new Date('2026-07-20T16:00:00.000Z'), paused: false },
+        { occursOn: '2026-07-21', classStart: new Date('2026-07-21T20:00:00.000Z'), paused: true },
       ],
     });
     expect(presented.chipText).toContain('1 reserved');
     expect(presented.chipText).toContain('3 remaining');
+  });
+
+  it('returns one chip for each quarter the range touches', () => {
+    const now = new Date(2026, 10, 17, 12);
+    const presented = presentMemberSchedule({
+      now: now,
+      from: '2026-11-01',
+      to: '2026-12-15',
+      grants: [
+        { id: 1, quantity: 4, startsAt: new Date(2026, 8, 1), expiresAt: new Date(2026, 11, 1) },
+        { id: 2, quantity: 7, startsAt: new Date(2026, 11, 1), expiresAt: new Date(2027, 2, 1) },
+      ],
+      chipReservations: [
+        { occursOn: '2026-11-20', classStart: new Date(2026, 10, 20, 16), paused: false },
+        { occursOn: '2026-12-10', classStart: new Date(2026, 11, 10, 16), paused: false },
+      ],
+      sessions: [],
+    });
+    expect(presented.chips.map((chip) => chip.text)).toEqual([
+      'Fall 2026 · 4 remaining · 1 reserved · 4 expire Nov 30',
+      'Winter 2026 · 7 remaining · 1 reserved · 7 expire Feb 28',
+    ]);
+  });
+
+  it('names each class with the quarter its date falls in', () => {
+    const presented = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [
+        session({ seriesId: 1, occursOn: '2026-07-20' }),
+        session({ seriesId: 2, occursOn: '2026-07-20' }),
+        session({ seriesId: 3, occursOn: '2026-12-15' }),
+        session({ seriesId: 4, occursOn: '2027-01-15' }),
+      ],
+    });
+    expect(presented.sessions.map((item) => item.quarterName)).toEqual([
+      quarterSpan(isoDay('2026-07-20')).name,
+      quarterSpan(isoDay('2026-07-20')).name,
+      quarterSpan(isoDay('2026-12-15')).name,
+      quarterSpan(isoDay('2027-01-15')).name,
+    ]);
+    expect(presented.sessions[0].quarterName).toBe('Summer 2026');
+    expect(presented.sessions[1].quarterName).toBe(presented.sessions[0].quarterName);
+    expect(presented.sessions[2].quarterName).toBe('Winter 2026');
+    expect(presented.sessions[3].quarterName).toBe('Winter 2026');
   });
 });

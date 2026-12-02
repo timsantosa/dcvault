@@ -13,6 +13,7 @@ const {
   inviteOnlyPackages,
   resolveCatalogPurchase,
   registrationPurchaseFields,
+  applyPurchaseMembershipLabels,
 } = require('./lib/registrationCatalog')
 const config = require('./config/config')
 const bodyParser = require('body-parser')
@@ -1045,8 +1046,22 @@ module.exports = (app, db) => {
                         name: foundUser.name,
                         isAdmin: foundUser.isAdmin
                       }
-
-                      res.status(200).send({ok: true, message: 'found user info', user: user, athletes: athletes, invites: invites, discounts: discounts, purchases: purchases})
+                      let Op = db.tables.schema.Sequelize.Op
+                      // The table shows the package name and the grant this purchase created.
+                      // membership itself stays pkg:<id>. A lookup failure still returns the raw rows.
+                      Promise.all([
+                        db.tables.ClassPackages.findAll({attributes: ['id', 'name']}),
+                        db.tables.CreditGrants.findAll({
+                          attributes: ['purchaseId', 'quantity'],
+                          where: {purchaseId: {[Op.ne]: null}}
+                        })
+                      ]).then(([packages, grants]) => {
+                        applyPurchaseMembershipLabels(purchases, packages, grants)
+                      }).catch((err) => {
+                        console.error('Could not label package purchases for admin info', err)
+                      }).then(() => {
+                        res.status(200).send({ok: true, message: 'found user info', user: user, athletes: athletes, invites: invites, discounts: discounts, purchases: purchases})
+                      })
                     })
                   })
                 })

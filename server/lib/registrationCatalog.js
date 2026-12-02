@@ -122,6 +122,56 @@ function parseCatalogMembership(membership) {
   return parseInt(match[1], 10);
 }
 
+// Label for the admin Registered Athletes table.
+// membership: purchases.membership, such as "pkg:12" or "8classes".
+// classPackage: the package that id names, or null when that row is missing. { id, name }.
+// grant: the credit grant created for this purchase, or null. quantity null means unlimited.
+// The count is grant.quantity. classPackage.creditCount is ignored, so a later edit to the package does not change an old row.
+// Returns "Name · 8", "Name · Unlimited", or the stored membership when the package or the grant is missing.
+function purchaseMembershipLabel(membership, classPackage, grant) {
+  const packageId = parseCatalogMembership(membership);
+  if (packageId == null || !classPackage || Number(classPackage.id) !== packageId || !classPackage.name) {
+    return membership;
+  }
+  if (grant == null || grant.quantity === undefined) {
+    return membership;
+  }
+  if (grant.quantity == null) {
+    return classPackage.name + ' · Unlimited';
+  }
+  return classPackage.name + ' · ' + grant.quantity;
+}
+
+// Sets membershipLabel on each purchase. Does not change membership.
+// purchases: purchase rows. packages: classPackages rows. grants: credit grants, including ones with no purchaseId.
+function applyPurchaseMembershipLabels(purchases, packages, grants) {
+  const packageById = {};
+  (packages || []).forEach((pkg) => {
+    if (pkg && pkg.id != null) {
+      packageById[Number(pkg.id)] = pkg;
+    }
+  });
+  const grantByPurchaseId = {};
+  (grants || []).forEach((grant) => {
+    if (grant && grant.purchaseId != null) {
+      grantByPurchaseId[Number(grant.purchaseId)] = grant;
+    }
+  });
+  (purchases || []).forEach((purchase) => {
+    const row = purchase.dataValues || purchase;
+    const packageId = parseCatalogMembership(row.membership);
+    const pkg = packageId == null ? null : packageById[packageId];
+    const grant = row.id == null ? null : grantByPurchaseId[Number(row.id)];
+    const label = purchaseMembershipLabel(row.membership, pkg || null, grant || null);
+    if (purchase.dataValues) {
+      purchase.dataValues.membershipLabel = label;
+    } else {
+      purchase.membershipLabel = label;
+    }
+  });
+  return purchases;
+}
+
 // Decides whether registration finalize should write a credit grant, before it creates the purchase.
 // input: { useClassPackageCatalog, membership, packages, inviteLevel, season }.
 // membership is "pkg:<id>" from the catalog form. season is winter, spring, summer, or fall.
@@ -205,6 +255,8 @@ module.exports = {
   visibleClassPackages,
   inviteOnlyPackages,
   parseCatalogMembership,
+  purchaseMembershipLabel,
+  applyPurchaseMembershipLabels,
   resolveCatalogPurchase,
   registrationPurchaseFields,
 };

@@ -71,7 +71,7 @@ class AdminPanel extends React.Component {
               purchases: response.data.purchases || [],
               discounts: response.data.discounts || [],
               invites: response.data.invites || [],
-              displayData: filteredData,
+              displayData: this.membershipTableRows(filteredData),
               filteredData: filteredData,
               fullData: combinedData
             })
@@ -145,6 +145,27 @@ class AdminPanel extends React.Component {
     return returnArr
   }
 
+  // Table copy. The membership cell shows the package name and grant size.
+  // membershipLabel is left off these rows so it is not its own column.
+  // The chart and the membership breakdown keep the original rows, and the raw membership value.
+  membershipTableRows (rows) {
+    return (rows || []).map((row) => {
+      if (!row || !row.hasOwnProperty('membershipLabel')) {
+        return row
+      }
+      let copy = {}
+      for (let key in row) {
+        if (key !== 'membershipLabel') {
+          copy[key] = row[key]
+        }
+      }
+      if (row.membershipLabel != null && row.membershipLabel !== '') {
+        copy.membership = row.membershipLabel
+      }
+      return copy
+    })
+  }
+
   addCode (e) {
     e.preventDefault()
     let amount = this.refs.percentInput.value
@@ -190,21 +211,21 @@ class AdminPanel extends React.Component {
 
     if (allChecked) {
       this.setState({
-        displayData: this.state.fullData
+        displayData: this.membershipTableRows(this.state.fullData)
       })
     } else if (upcomingChecked && currentChecked) {
       let upcoming = this.filterByUpcoming(this.state.fullData || [])
       this.setState({
-        displayData: this.state.filteredData.concat(upcoming)
+        displayData: this.membershipTableRows(this.state.filteredData.concat(upcoming))
       })
     } else if (upcomingChecked) {
       let upcoming = this.filterByUpcoming(this.state.fullData || [])
       this.setState({
-        displayData: upcoming
+        displayData: this.membershipTableRows(upcoming)
       })
     } else if (currentChecked) {
       this.setState({
-        displayData: this.state.filteredData
+        displayData: this.membershipTableRows(this.state.filteredData)
       })
     } else {
       this.setState({

@@ -3,7 +3,7 @@
 const { Op } = require('sequelize');
 const { parseScheduleRange, expandClassOccurrences } = require('../../lib/classSchedule');
 const { day } = require('../../lib/dates');
-const { memberScheduleRange, presentMemberSchedule, classStartInstant } = require('../../lib/memberSchedule');
+const { memberScheduleRange, presentMemberSchedule, classStartInstant, signupCounts } = require('../../lib/memberSchedule');
 const { loadExpandedSessions, loadClassGraph } = require('./classesController');
 const { loadEligibilityInput } = require('../../lib/athleteTrainingGroups');
 
@@ -75,7 +75,10 @@ async function getMemberSchedule(req, res, db) {
       chipReservations: myReservations.map((row) => ({
         classStart: starts[row.id] || null,
         paused: isPaused(allocationsByReservation[row.id] || []),
+        occursOn: day(row.occursOn),
       })),
+      from: from,
+      to: to,
       now: now,
       includeHidden: Array.isArray(permissions) && permissions.includes('manage_classes'),
     });
@@ -88,6 +91,7 @@ async function getMemberSchedule(req, res, db) {
       athleteName: athleteName(profile),
       chipText: presented.chipText,
       needsRegistration: presented.needsRegistration,
+      chips: presented.chips,
       sessions: presented.sessions,
     });
   } catch (error) {
@@ -134,30 +138,6 @@ async function classStartsFor(db, reservations) {
     });
   }
   return starts;
-}
-
-// (reservation rows, profileId) -> [{ seriesId, occursOn, spotsTaken, reserved, checkedIn }].
-function signupCounts(rows, profileId) {
-  const grouped = {};
-  rows.forEach((row) => {
-    const occursOn = day(row.occursOn);
-    const key = row.classSeriesId + '|' + occursOn;
-    if (!grouped[key]) {
-      grouped[key] = {
-        seriesId: row.classSeriesId,
-        occursOn: occursOn,
-        spotsTaken: 0,
-        reserved: false,
-        checkedIn: false,
-      };
-    }
-    grouped[key].spotsTaken += 1;
-    if (row.athleteProfileId === profileId) {
-      grouped[key].reserved = true;
-      grouped[key].checkedIn = row.checkedInAt != null;
-    }
-  });
-  return Object.keys(grouped).map((key) => grouped[key]);
 }
 
 // True when every allocation is paused. No rows means the signup is not paused.

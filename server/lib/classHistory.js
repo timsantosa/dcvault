@@ -6,8 +6,8 @@
 const {
   seasonOf,
   resolveSeasonWindow,
-  summarizeCredits,
-  formatCreditChip,
+  quarterSpan,
+  creditChip,
   formatHistoryLine,
   grantBalance,
   lastInclusiveDay,
@@ -18,37 +18,90 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const PERIOD_COUNT = 9;
 
 // input: { now, grants, allocations, reservations: [{ occursOn, checkedInAt, classStart, paused }] }
+// Current-quarter fields stay at the top. next is the following quarter. openOn is
+// current unless nothing overlaps this quarter and something overlaps the next.
 function presentClassProgress(input) {
   const now = input.now;
   const grants = input.grants || [];
   const reservations = input.reservations || [];
-  const summary = summarizeCredits({
+  const allocations = input.allocations || [];
+  const current = quarterSpan(now);
+  const next = quarterSpan(current.expiresAt);
+  const openOn = !spanCovered(grants, current) && spanCovered(grants, next) ? 'next' : 'current';
+  return Object.assign(
+    { openOn: openOn },
+    progressForSpan(now, grants, allocations, reservations, current),
+    { next: progressForSpan(now, grants, allocations, reservations, next) }
+  );
+}
+
+function progressForSpan(now, grants, allocations, reservations, span) {
+  const summary = creditChip({
     now: now,
     grants: grants,
-    allocations: input.allocations || [],
-    reservations: reservations.map((row) => ({ classStart: row.classStart, paused: row.paused })),
+    allocations: allocations,
+    reservations: reservations.map((row) => ({
+      classStart: row.classStart,
+      paused: row.paused,
+      occursOn: row.occursOn,
+    })),
+    from: span.from,
+    to: span.to,
   });
-
-  const season = seasonOf(now);
-  const window = resolveSeasonWindow(season, now);
-  const firstDay = day(window.startsAt);
-  const lastDay = day(new Date(window.expiresAt.getFullYear(), window.expiresAt.getMonth(), window.expiresAt.getDate() - 1));
   const attended = reservations.filter((row) => {
-    return row.checkedInAt != null && row.occursOn >= firstDay && row.occursOn <= lastDay;
+    return row.checkedInAt != null && row.occursOn >= span.from && row.occursOn <= span.to;
   }).length;
-
-  const finite = grants.filter((grant) => grant.quantity != null && covers(grant, now));
+  const finite = grants.filter((grant) => grant.quantity != null && overlaps(grant, span));
   const purchased = Math.max(0, finite.reduce((sum, grant) => sum + Number(grant.quantity), 0));
 
   return {
-    seasonLabel: season.charAt(0).toUpperCase() + season.slice(1) + ' quarter',
+    seasonLabel: seasonName(seasonOf(span.startsAt)) + ' quarter',
     unlimited: summary.unlimited,
     purchased: summary.unlimited ? null : purchased,
     remaining: summary.remaining,
     reserved: summary.reserved,
     attended: attended,
-    summaryText: formatCreditChip(summary),
+    summaryText: summary.text,
   };
+}
+
+function spanCovered(grants, span) {
+  return grants.some((grant) => overlaps(grant, span));
+}
+
+// Reservations still on the books from today forward. Canceled classes stay, marked canceled.
+// input: { today, reservations: [{ seriesId, occursOn, title, startTime, endTime, location, description, note, canceled }] }
+function presentUpcomingClasses(input) {
+  const today = input.today;
+  const classes = [];
+  (input.reservations || []).forEach((row) => {
+    if (!row.occursOn || !row.title || row.occursOn < today) {
+      return;
+    }
+    classes.push({
+      seriesId: row.seriesId == null ? null : row.seriesId,
+      occursOn: row.occursOn,
+      startTime: row.startTime || null,
+      endTime: row.endTime || null,
+      title: row.title,
+      location: row.location || null,
+      description: row.description || null,
+      note: row.note || null,
+      canceled: row.canceled === true,
+    });
+  });
+  classes.sort((a, b) => {
+    if (a.occursOn !== b.occursOn) {
+      return a.occursOn < b.occursOn ? -1 : 1;
+    }
+    const aTime = a.startTime || '';
+    const bTime = b.startTime || '';
+    if (aTime !== bTime) {
+      return aTime < bTime ? -1 : 1;
+    }
+    return (a.seriesId || 0) - (b.seriesId || 0);
+  });
+  return { today: today, classes: classes };
 }
 
 function canViewClassHistory(input) {
@@ -206,11 +259,11 @@ function historyClass(session, series) {
   };
 }
 
-function covers(grant, instant) {
-  if (grant.startsAt != null && instant < grant.startsAt) {
+function overlaps(grant, span) {
+  if (grant.startsAt != null && grant.startsAt >= span.expiresAt) {
     return false;
   }
-  if (grant.expiresAt != null && instant >= grant.expiresAt) {
+  if (grant.expiresAt != null && grant.expiresAt <= span.startsAt) {
     return false;
   }
   return true;
@@ -247,6 +300,7 @@ function isIsoDay(value) {
 
 module.exports = {
   presentClassProgress,
+  presentUpcomingClasses,
   canViewClassHistory,
   historyPeriods,
   parseHistoryRange,

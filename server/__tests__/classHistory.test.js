@@ -2,6 +2,7 @@
 
 const {
   presentClassProgress,
+  presentUpcomingClasses,
   canViewClassHistory,
   historyPeriods,
   parseHistoryRange,
@@ -41,7 +42,7 @@ function history(extra) {
 }
 
 describe('presentClassProgress', () => {
-  it('counts staff adds and removals in purchased and leaves out an ended grant', () => {
+  it('counts staff adds, removals, and a grant that ended earlier this quarter', () => {
     const result = presentClassProgress({
       now: NOW,
       grants: [
@@ -55,9 +56,9 @@ describe('presentClassProgress', () => {
     });
     expect(result.seasonLabel).toBe('Fall quarter');
     expect(result.unlimited).toBe(false);
-    expect(result.purchased).toBe(15);
-    expect(result.remaining).toBe(12);
-    expect(result.summaryText).toBe('12 remaining · 0 reserved · 14 expire Nov 30');
+    expect(result.purchased).toBe(23);
+    expect(result.remaining).toBe(20);
+    expect(result.summaryText).toBe('20 remaining · 0 reserved · 8 expire Sep 30');
   });
 
   it('shows unlimited with no purchased count', () => {
@@ -69,15 +70,20 @@ describe('presentClassProgress', () => {
     expect(result.unlimited).toBe(true);
     expect(result.purchased).toBeNull();
     expect(result.remaining).toBeNull();
-    expect(result.summaryText).toBe('Unlimited · 0 reserved · through Nov 30');
+    expect(result.summaryText).toBe('Unlimited · 0 reserved');
   });
 
   it('returns zeros when there are no grants', () => {
     const result = presentClassProgress({ now: NOW, grants: [], reservations: [] });
+    expect(result.openOn).toBe('current');
     expect(result.unlimited).toBe(false);
     expect(result.purchased).toBe(0);
     expect(result.remaining).toBe(0);
     expect(result.attended).toBe(0);
+    expect(result.next.seasonLabel).toBe('Winter quarter');
+    expect(result.next.purchased).toBe(0);
+    expect(result.next.remaining).toBe(0);
+    expect(result.next.attended).toBe(0);
   });
 
   it('leaves out a grant that has not started yet', () => {
@@ -113,6 +119,7 @@ describe('presentClassProgress', () => {
       ],
     });
     expect(result.attended).toBe(2);
+    expect(result.next.attended).toBe(1);
   });
 
   it('does not count a paused hold as reserved', () => {
@@ -125,6 +132,106 @@ describe('presentClassProgress', () => {
       ],
     });
     expect(result.reserved).toBe(1);
+  });
+
+  it('uses this quarter’s balance and leaves the next quarter out of the line', () => {
+    const result = presentClassProgress({
+      now: NOW,
+      grants: [
+        grant(1, 4),
+        grant(2, 8, { startsAt: new Date(2026, 11, 1), expiresAt: new Date(2027, 2, 1) }),
+      ],
+      reservations: [
+        { occursOn: '2026-11-20', classStart: new Date(2026, 10, 20, 16), paused: false },
+        { occursOn: '2026-12-10', classStart: new Date(2026, 11, 10, 16), paused: false },
+      ],
+    });
+    expect(result.summaryText).toBe('4 remaining · 1 reserved · 4 expire Nov 30');
+    expect(result.remaining).toBe(4);
+    expect(result.reserved).toBe(1);
+    expect(result.purchased).toBe(4);
+    expect(result.openOn).toBe('current');
+    expect(result.next.summaryText).toBe('8 remaining · 1 reserved · 8 expire Feb 28');
+    expect(result.next.remaining).toBe(8);
+    expect(result.next.reserved).toBe(1);
+    expect(result.next.purchased).toBe(8);
+  });
+
+  it('stays on the current quarter when that grant is used up', () => {
+    const result = presentClassProgress({
+      now: NOW,
+      grants: [
+        grant(1, 4),
+        grant(2, 8, { startsAt: new Date(2026, 11, 1), expiresAt: new Date(2027, 2, 1) }),
+      ],
+      allocations: [{ reservationId: 10, creditGrantId: 1, amount: 4, holding: true }],
+      reservations: [],
+    });
+    expect(result.openOn).toBe('current');
+    expect(result.remaining).toBe(0);
+    expect(result.purchased).toBe(4);
+    expect(result.next.remaining).toBe(8);
+  });
+
+  it('stays on the current quarter when the only current grant is a removal', () => {
+    const result = presentClassProgress({
+      now: NOW,
+      grants: [
+        grant(1, -2),
+        grant(2, 8, { startsAt: new Date(2026, 11, 1), expiresAt: new Date(2027, 2, 1) }),
+      ],
+      reservations: [],
+    });
+    expect(result.openOn).toBe('current');
+    expect(result.purchased).toBe(0);
+  });
+
+  it('opens on the next quarter when only that quarter has a grant', () => {
+    const result = presentClassProgress({
+      now: NOW,
+      grants: [grant(1, 8, { startsAt: new Date(2026, 11, 1), expiresAt: new Date(2027, 2, 1) })],
+      reservations: [
+        { occursOn: '2026-12-10', checkedInAt: new Date(2026, 11, 10), classStart: new Date(2026, 11, 10, 16), paused: false },
+      ],
+    });
+    expect(result.openOn).toBe('next');
+    expect(result.purchased).toBe(0);
+    expect(result.next).toEqual({
+      seasonLabel: 'Winter quarter',
+      unlimited: false,
+      purchased: 8,
+      remaining: 8,
+      reserved: 1,
+      attended: 1,
+      summaryText: '8 remaining · 1 reserved · 8 expire Feb 28',
+    });
+  });
+
+  it('stays on the current quarter when a grant ended earlier this quarter', () => {
+    const result = presentClassProgress({
+      now: NOW,
+      grants: [
+        grant(1, 8, { expiresAt: new Date(2026, 9, 1) }),
+        grant(2, 8, { startsAt: new Date(2026, 11, 1), expiresAt: new Date(2027, 2, 1) }),
+      ],
+      reservations: [],
+    });
+    expect(result.openOn).toBe('current');
+    expect(result.purchased).toBe(8);
+    expect(result.remaining).toBe(8);
+    expect(result.next.remaining).toBe(8);
+  });
+
+  it('stays on the current quarter when a grant covers both', () => {
+    const result = presentClassProgress({
+      now: NOW,
+      grants: [grant(1, 8, { expiresAt: new Date(2027, 2, 1) })],
+      reservations: [],
+    });
+    expect(result.openOn).toBe('current');
+    expect(result.purchased).toBe(8);
+    expect(result.next.purchased).toBe(8);
+    expect(result.next.seasonLabel).toBe('Winter quarter');
   });
 });
 
@@ -142,6 +249,57 @@ describe('canViewClassHistory', () => {
   it('blocks an owner without reserve_classes', () => {
     expect(canViewClassHistory({ permissions: [], ownsProfile: true })).toBe(false);
     expect(canViewClassHistory({ permissions: undefined, ownsProfile: true })).toBe(false);
+  });
+});
+
+describe('presentUpcomingClasses', () => {
+  const rows = [
+    { seriesId: 1, occursOn: '2026-11-10', title: 'Past', startTime: '16:00:00', endTime: '18:00:00' },
+    { seriesId: 2, occursOn: '2026-11-17', title: 'Today', startTime: '16:00:00', endTime: '18:00:00', location: 'Gym' },
+    { seriesId: 3, occursOn: '2026-11-17', title: 'Later today', startTime: '18:00:00', endTime: '19:00:00', canceled: true },
+    { seriesId: 4, occursOn: '2026-12-02', title: 'Open', startTime: '16:00:00', endTime: '18:00:00', description: 'Vault' },
+    { seriesId: 5, occursOn: '2026-11-20', title: '' },
+  ];
+
+  it('keeps today and later, including a canceled class, and drops the past', () => {
+    expect(presentUpcomingClasses({ today: TODAY, reservations: rows })).toEqual({
+      today: TODAY,
+      classes: [
+        {
+          seriesId: 2,
+          occursOn: '2026-11-17',
+          startTime: '16:00:00',
+          endTime: '18:00:00',
+          title: 'Today',
+          location: 'Gym',
+          description: null,
+          note: null,
+          canceled: false,
+        },
+        {
+          seriesId: 3,
+          occursOn: '2026-11-17',
+          startTime: '18:00:00',
+          endTime: '19:00:00',
+          title: 'Later today',
+          location: null,
+          description: null,
+          note: null,
+          canceled: true,
+        },
+        {
+          seriesId: 4,
+          occursOn: '2026-12-02',
+          startTime: '16:00:00',
+          endTime: '18:00:00',
+          title: 'Open',
+          location: null,
+          description: 'Vault',
+          note: null,
+          canceled: false,
+        },
+      ],
+    });
   });
 });
 

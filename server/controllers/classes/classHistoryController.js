@@ -4,6 +4,7 @@ const { expandClassOccurrences } = require('../../lib/classSchedule');
 const {
   presentClassProgress,
   presentClassHistory,
+  presentUpcomingClasses,
   canViewClassHistory,
   parseHistoryRange,
   historyClass,
@@ -101,6 +102,40 @@ async function getClassProgress(req, res, db) {
   }
 }
 
+async function getUpcomingClasses(req, res, db) {
+  try {
+    const record = await loadClassRecord(req, res, db);
+    if (!record) {
+      return;
+    }
+    const today = nyDateString(new Date());
+    const reservations = record.reservationRows.map((row) => {
+      const session = record.sessions[row.id];
+      if (!session || !session.title) {
+        return null;
+      }
+      return {
+        seriesId: session.seriesId,
+        occursOn: day(row.occursOn),
+        title: session.title,
+        startTime: session.startTime,
+        endTime: session.endTime,
+        location: session.location,
+        description: session.description,
+        note: session.note,
+        canceled: session.status === 'canceled',
+      };
+    }).filter((row) => row != null);
+    res.json(Object.assign({ ok: true }, presentUpcomingClasses({
+      today: today,
+      reservations: reservations,
+    })));
+  } catch (error) {
+    console.error('Error in getUpcomingClasses:', error);
+    res.status(500).json({ ok: false, message: 'Internal server error.' });
+  }
+}
+
 async function getClassHistory(req, res, db) {
   const now = new Date();
   try {
@@ -163,7 +198,16 @@ async function reservationContext(db, reservations) {
         starts[row.id] = classStartInstant(session.occursOn, session.startTime);
       }
       const resolved = historyClass(session, graph ? graph.series : null);
-      sessions[row.id] = { title: resolved.title, status: resolved.canceled ? 'canceled' : 'active' };
+      sessions[row.id] = {
+        seriesId: session ? session.seriesId : null,
+        title: resolved.title,
+        status: resolved.canceled ? 'canceled' : 'active',
+        startTime: session ? session.startTime : null,
+        endTime: session ? session.endTime : null,
+        location: session && session.location ? session.location : null,
+        description: session && session.description ? session.description : null,
+        note: session && session.note ? session.note : null,
+      };
     });
   }
   return { starts: starts, sessions: sessions };
@@ -220,4 +264,5 @@ function toAllocation(row) {
 module.exports = {
   getClassProgress,
   getClassHistory,
+  getUpcomingClasses,
 };
