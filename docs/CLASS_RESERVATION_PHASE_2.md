@@ -1,13 +1,13 @@
 # Class Reservation — Phase 2 tasks
 
 **Status:** Ready to build, in the order below.  
-**Last updated:** 2026-12-01  
+**Last updated:** 2026-12-06  
 **Product rules:** [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) — the L item is the rule. If this file and that item disagree, that item wins, then fix this file.  
 **Dark launch:** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md) — §18 is complete. Do not reopen it.  
 **Screens:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
 **Credits:** [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md)
 
-Phase 2 is the fourteen items whose **Phase** line is `Phase 2`. Each one is a session in this file, including L46. The skill `next-class-reservation-task` takes the first `[ ]` item, or the L id you name.
+Phase 2 is the items whose **Phase** line is `Phase 2`. Each one is a session in this file, including L46. The skill `next-class-reservation-task` takes the first `[ ]` item, or the L id you name.
 
 Work in order. Check off a task by changing `[ ]` to `[x]` and adding a completion note (date and what shipped). Update the L item and the wireframes when the behavior that shipped is different from what they say.
 
@@ -29,12 +29,19 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 8 | [L53](#l53--show-the-reservation-note) | Rules written | Class detail and the attendees list show a saved note |
 | 9 | [L26](#l26--progress-meter-current-and-next-quarter) | Rules written | Profile meter moves between this quarter and the next |
 | 10 | [L54](#l54--package-name-on-the-admin-purchases-table) | Rules written | Registered Athletes shows the package name and grant size |
-| 11 | [L31](#l31--reservation-canceled-by-staff) | Rules written | Staff cancel posts one Notifications message |
-| 12 | [L30](#l30--notify-coaches-on-reserve) | Rules written, one question | Coaches are told when the flag is on |
-| 13 | [L28](#l28--message-a-coach-on-the-class) | Rules written | Member picks a coach and opens a normal conversation |
-| 14 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
+| 11 | [L56](#l56--notify-reserved-athletes-starts-off) | Rules written | The notify switch starts off, with one sentence under it |
+| 12 | [L57](#l57--series-end-date-on-the-form) | Rules written | A repeating class needs an end date before the series is saved |
+| 13 | [L58](#l58--capacity-label) | Rules written | The agenda row says `3 of 18`, or `Full` |
+| 14 | [L59](#l59--progress-meter-color) | Rules written | The meter is green, yellow, or red by how many credits remain |
+| 15 | [L60](#l60--red-date-headers) | Rules written | Day headers use the theme tint and accented text |
+| 16 | [L61](#l61--coach-reserves-for-another-athlete) | Rules written, ask first | Staff add a real reservation for another athlete |
+| 17 | [L62](#l62--groups-from-registration) | Named only, ask first | A purchase can assign the groups needed to reserve |
+| 18 | [L31](#l31--reservation-canceled-by-staff) | Rules written | Staff cancel posts one Notifications message |
+| 19 | [L30](#l30--notify-coaches-on-reserve) | Rules written, one question | Coaches are told when the flag is on |
+| 20 | [L28](#l28--message-a-coach-on-the-class) | Rules written | Member picks a coach and opens a normal conversation |
+| 21 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
 
-L1, L47, L48, L52, L49, L51, L50, L53, L26, and L54 are done. L31 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
+L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, and L60 are done. L61 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
 
 ---
 
@@ -147,6 +154,68 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, and L54 are done. L31 is next. L46 i
   - Unit-test the label: package name plus that grant’s count, Unlimited, a missing package, and a non-`pkg:` value left as stored.
   - Out of scope: writing a different membership string, the app, and the next task.
   - *Completion notes:* 2026-12-01. The Registered Athletes membership cell shows the package’s current name and that purchase’s grant: `Open 8 · 8`, or `Open 8 · Unlimited`. A missing package, a purchase with no grant, and older values such as `8classes` stay as stored. `membership` is still `pkg:<id>`. The quarter chart and the membership breakdown still read that stored value. The next task is L31.
+
+### L56 — Notify reserved athletes starts off
+
+- [x] **L56 — Notify reserved athletes starts off**
+  - Rule: [L56](./CLASS_RESERVATION_LATER_PHASES.md#l56-notify-reserved-athletes-starts-off). Screens: Flow G3 and Flow G5.
+  - The save and cancel sheets open with **Notify reserved athletes** off. Creating a class already saves without that notice. Staff can still turn the switch on. The optional message shows only while it is on.
+  - Under the switch, including while it is off: people reserved on a changed date get one message. Time, date, place, and cancel count. Past dates are skipped.
+  - The switch still appears only when that save changes the time, date, or place for the scope they pick, and on cancel. Choosing the other scope shows or hides it. The sentence does not change who is told. The switch is not stored.
+  - Out of scope: notifying coaches when someone reserves (L30), and the next task.
+  - *Completion notes:* 2026-12-06. The save and cancel sheets open with Notify reserved athletes off. The sentence under the switch says who gets one message. Creating a class still saves without a notice. The next task is L57.
+
+### L57 — Series end date on the form
+
+- [x] **L57 — Series end date on the form**
+  - Rule: [L57](./CLASS_RESERVATION_LATER_PHASES.md#l57-series-end-date-on-the-form). Screen: Flow G.
+  - A repeating class needs an end date before the app saves the series, including a new series. Saving one date does not require an end date and does not write one. A class that does not repeat still has no end date.
+  - The server still accepts a series with no end date.
+  - Unit-test the form payload: a repeating create and a series update reject a blank end date. A one-date update and a non-repeating class still allow none.
+  - Out of scope: changing the server rule, and the next task.
+  - *Completion notes:* 2026-12-06. A repeating create and a series save require an end date. Saving one date, and a class that does not repeat, still allow none. The server still accepts a series with no end date. The next task is L58.
+
+### L58 — Capacity label
+
+- [x] **L58 — Capacity label**
+  - Rule: [L58](./CLASS_RESERVATION_LATER_PHASES.md#l58-capacity-label). Screens: Flow A agenda and class detail.
+  - The agenda row shows `3 of 18` on the right of the time, or `Full` when spots taken are at least the capacity. Class detail says `Full` in that case, and otherwise keeps `6 of 18 spots taken`.
+  - Unit-test the label: spots remaining, exactly full, and taken above capacity.
+  - Out of scope: the profile meter (L59), and the next task.
+  - *Completion notes:* 2026-12-06. The agenda row shows `3 of 18`, or `Full` when no spots remain. Class detail says `Full` in that case and otherwise keeps `6 of 18 spots taken`. The next task is L59.
+
+### L59 — Progress meter color
+
+- [x] **L59 — Progress meter color**
+  - Rule: [L59](./CLASS_RESERVATION_LATER_PHASES.md#l59-progress-meter-color). Screen: Flow E1.
+  - The arc is green when the quarter is unlimited or at least two thirds of the purchased credits remain. Yellow when at least one third remain and fewer than two thirds. Red below that, including none left. Yellow and red are the meter colors, not warning, gold, or destructive. No gradient.
+  - Unit-test the color: unlimited, two thirds, just under two thirds, one third, and below one third.
+  - Out of scope: which quarter is showing (L26), and the next task.
+  - *Completion notes:* 2026-12-06. The arc is green at two thirds or more remaining, yellow from one third up to that, and red below that. Unlimited stays green. The next task is L60.
+
+### L60 — Red date headers
+
+- [x] **L60 — Red date headers**
+  - Rule: [L60](./CLASS_RESERVATION_LATER_PHASES.md#l60-red-date-headers). Screens: Flow A and Upcoming classes.
+  - Day headers use the theme tint as the background and accented text for the letters. Light mode is red with white letters. Dark mode is white with black letters. Upcoming classes uses the same header.
+  - Out of scope: the month grid, and the next task.
+  - *Completion notes:* 2026-12-06. Day headers use the theme tint and accented text. Light mode is red with white letters. Dark mode is white with black letters. Upcoming classes uses the same header. The next task is L61.
+
+### L61 — Coach reserves for another athlete
+
+- [ ] **L61 — Coach reserves for another athlete**
+  - Rule: [L61](./CLASS_RESERVATION_LATER_PHASES.md#l61-coach-reserves-for-another-athlete). This is the next task after L56–L60. L12 stays unassigned.
+  - Staff add a reservation for another athlete. It is a real signup (`walkIn` false), including a future date, and it spends a credit the same way a member reserve does. It is not a walk-in.
+  - **Ask once before planning.** Who can do it, where the control sits, and whether the cutoff, a full class, and eligibility still reject it. Do not invent those answers.
+  - Out of scope: overriding the cutoff or eligibility (L12), and the next task.
+
+### L62 — Groups from registration
+
+- [ ] **L62 — Groups from registration**
+  - Rule: [L62](./CLASS_RESERVATION_LATER_PHASES.md#l62-groups-from-registration). Credits: [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md). The open question is PRD §16 item 2.
+  - A Fly Kids or All Ages purchase should let that athlete reserve without an admin setting groups. An empty profile still counts as Open / All Ages for eligibility, and nothing is saved, so a Fly Kids class stays closed.
+  - **Ask once before planning.** Whether `classPackages` gets an optional training group, and whether an empty profile should take groups from the latest purchase or a later credit grant on the associated athlete. Do not invent the write path.
+  - Out of scope: the next task.
 
 ### L31 — Reservation canceled by staff
 
