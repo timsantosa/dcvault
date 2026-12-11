@@ -505,6 +505,7 @@ An athlete is an **active member** if they have purchased a package for the curr
 ### Admin on behalf of member
 
 - Staff with `manage_classes` can **cancel a member's reservation** from the attendees row. That deletes the signup and returns the credit, including after the cancellation cutoff. The member can reserve that date again. No message is sent.
+- Staff with `manage_classes` can **reserve another athlete** from the attendees screen (**+ Reserve**), including a future date. The signup is a real reservation (`walkIn` false) and spends a credit the same way a member reserve does. The reservation cutoff, a full class, and group or age eligibility do not reject it. A canceled class, a view-only class, and someone already on that date do. A shortfall uses the walk-in add-credit step (`manage_credits`). Closing before either action does neither. A separate override with a confirmation and an audit log stays later (L12).
 
 
 
@@ -537,8 +538,9 @@ An athlete is an **active member** if they have purchased a package for the curr
 | Add credits to athlete                   | Yes (new credit record) |
 | Remove credits from athlete              | Yes (new credit record) |
 | Cancel reservation on behalf of user     | Yes (`manage_classes`). Deletes the signup and returns the credit, including after the cutoff. |
+| Reserve for another athlete              | Yes (`manage_classes`). Real signup, including a future date. Cutoff, a full class, and eligibility do not reject it (L61). |
 | Restore credit after late cancel         | The staff cancel returns it. Add credits still changes a balance while the signup stays. |
-| Override reservation cutoff or eligibility | **No** — later (L12) |
+| Override reservation cutoff or eligibility | **No** — later (L12). The staff reserve above does not apply those checks. A separate override is still later. |
 | Optional note/reason on actions          | **No** — later (L41)    |
 | Audit log                                | **No** — later (L40)    |
 | Notify user on a credit change           | **Yes**                 |
@@ -709,7 +711,7 @@ Email, SMS, class reminders, package-expiration alerts, message retention, and a
 | Permission               | Purpose                                                                   | MVP                       |
 | ------------------------ | ------------------------------------------------------------------------- | ------------------------- |
 | `reserve_classes`        | Access new Schedule/reservation experience                                | Yes                       |
-| `manage_classes`         | Create/edit/cancel/delete classes; cancel reservations on behalf of users; create/edit class packages | Yes                       |
+| `manage_classes`         | Create/edit/cancel/delete classes; reserve or cancel for another athlete; create/edit class packages | Yes                       |
 | `manage_credits`         | Manually add/remove athlete credits (as new records)                      | Yes                       |
 | `manage_attendance`      | Check-in interface                                                        | Yes                       |
 | `view_class_roster`      | See attendee names/photos on the attendees screen                         | Yes                       |

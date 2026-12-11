@@ -600,6 +600,7 @@ Each person has their own tertiary **Check in** button, with a large tap target,
 │  │                   Check in  │    │
 │  └─────────────────────────────┘    │
 │                                     │
+│  [ + Reserve ]                      │
 │  [ + Walk-in ]                      │
 │                                     │
 │  WALK-INS                           │
@@ -610,7 +611,7 @@ Each person has their own tertiary **Check in** button, with a large tap target,
 │  └─────────────────────────────┘    │
 ```
 
-**Interaction:** the name and the button are separate presses. No extra confirm on the happy path. Each row shows the athlete’s profile photo, or initials when they have none. **+ Walk-in** is a secondary button under the reserved list. A profile in one or more training groups shows those labels under the name (`Fly Kids, Elite Development`). No groups means no group line. A reservation note that is not empty shows under the name, below those labels. An empty note adds no line. Anyone who can open this list can read it. It is not editable here. A walk-in row on this coach view keeps the added-at and cost line after the labels, separated by ` · `.
+**Interaction:** the name and the button are separate presses. No extra confirm on the happy path. Each row shows the athlete’s profile photo, or initials when they have none. **+ Walk-in** is a secondary button under the reserved list. **+ Reserve** sits with it for `manage_classes`, including a future class where Walk-in is hidden. It is hidden on a canceled or view-only class. The sheet searches athletes the same way as a walk-in. The signup is a reservation (`walkIn` false) and spends a credit. The cutoff, a full class, and group or age do not block it. A shortfall offers the same add-credit step. Close before either action adds nothing and reserves no one. A profile in one or more training groups shows those labels under the name (`Fly Kids, Elite Development`). No groups means no group line. A reservation note that is not empty shows under the name, below those labels. An empty note adds no line. Anyone who can open this list can read it. It is not editable here. A walk-in row on this coach view keeps the added-at and cost line after the labels, separated by ` · `.
 
 Someone who reserved and is never checked in is a **no-show**. There is no separate “mark no-show” button — the credit was already taken at reserve time.
 

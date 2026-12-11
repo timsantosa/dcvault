@@ -2,6 +2,7 @@
 
 const {
   decideReserve,
+  decideStaffReserve,
   cancelAccess,
   decideMemberCancel,
   reservationEffects,
@@ -140,6 +141,93 @@ describe('decideReserve', () => {
       athlete: athlete,
       trainingGroups: catalog,
     }).ok).toBe(true);
+  });
+});
+
+describe('decideStaffReserve', () => {
+  const catalog = [
+    { id: 3, key: 'allages', label: 'Open / All Ages' },
+    { id: 4, key: 'elite', label: 'Elite Development' },
+  ];
+  const athlete = { firstName: 'Emma', dob: '2014-01-01', trainingGroups: [] };
+
+  function staffReserve(overrides) {
+    return decideStaffReserve(Object.assign({
+      session: session(),
+      alreadyReserved: false,
+      athlete: athlete,
+      trainingGroups: catalog,
+    }, overrides));
+  }
+
+  it('reserves after the cutoff, when the class is full, hidden, or the athlete is ineligible', () => {
+    const hidden = {
+      now: DAY_BEFORE,
+      classStart: START,
+      session: session({ visible: false }),
+      spotsTaken: 6,
+      alreadyReserved: false,
+      note: null,
+    };
+    expect(decideReserve(hidden).status).toBe(404);
+    expect(decideStaffReserve(hidden)).toEqual({ ok: true, creditCost: 1, paymentStatus: null });
+
+    const late = {
+      now: HOUR_BEFORE,
+      classStart: START,
+      session: session(),
+      spotsTaken: 6,
+      alreadyReserved: false,
+      note: null,
+    };
+    expect(decideReserve(late).message).toBe('Reservations closed 24 hours before start');
+    expect(decideStaffReserve(late).ok).toBe(true);
+
+    const full = {
+      now: DAY_BEFORE,
+      classStart: START,
+      session: session(),
+      spotsTaken: 18,
+      alreadyReserved: false,
+      note: null,
+    };
+    expect(decideReserve(full).message).toBe('Class is full');
+    expect(decideStaffReserve(full).ok).toBe(true);
+
+    const ineligible = {
+      now: DAY_BEFORE,
+      classStart: START,
+      session: session({ occursOn: '2026-08-25', trainingGroupIds: [4] }),
+      athlete: athlete,
+      trainingGroups: catalog,
+      spotsTaken: 6,
+      alreadyReserved: false,
+      note: null,
+    };
+    expect(decideReserve(ineligible).message).toBe('Emma is in Open / All Ages. This class is Elite Development.');
+    expect(decideStaffReserve(ineligible)).toEqual({ ok: true, creditCost: 1, paymentStatus: null });
+
+    const lesson = staffReserve({
+      session: session({ creditCost: 0, dollarCost: 40 }),
+    });
+    expect(lesson.creditCost).toBe(0);
+    expect(lesson.paymentStatus).toBe('external');
+
+    const both = staffReserve({
+      session: session({ creditCost: 1, dollarCost: 10 }),
+    });
+    expect(both.creditCost).toBe(1);
+    expect(both.paymentStatus).toBe('external');
+  });
+
+  it('rejects a canceled class, a view-only class, and someone already reserved', () => {
+    expect(staffReserve({ session: session({ status: 'canceled' }) }).message).toBe('Canceled');
+    expect(staffReserve({ session: session({ isReservable: false }) }).message).toBe('View only');
+    expect(staffReserve({ alreadyReserved: true }).message).toBe('Already reserved.');
+    expect(staffReserve({
+      alreadyReserved: true,
+      session: session({ status: 'canceled' }),
+    }).message).toBe('Canceled');
   });
 });
 

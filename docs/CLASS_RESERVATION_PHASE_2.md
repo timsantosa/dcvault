@@ -203,11 +203,12 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, and L60 are
 
 ### L61 — Coach reserves for another athlete
 
-- [ ] **L61 — Coach reserves for another athlete**
+- [x] **L61 — Coach reserves for another athlete**
   - Rule: [L61](./CLASS_RESERVATION_LATER_PHASES.md#l61-coach-reserves-for-another-athlete). This is the next task after L56–L60. L12 stays unassigned.
-  - Staff add a reservation for another athlete. It is a real signup (`walkIn` false), including a future date, and it spends a credit the same way a member reserve does. It is not a walk-in.
-  - **Ask once before planning.** Who can do it, where the control sits, and whether the cutoff, a full class, and eligibility still reject it. Do not invent those answers.
-  - Out of scope: overriding the cutoff or eligibility (L12), and the next task.
+  - Staff with `manage_classes` add a reservation from the attendees screen, beside Walk-in, including a future class. It is a real signup (`walkIn` false) and spends a credit the same way a member reserve does. A shortfall uses the same add-credit step as a walk-in.
+  - The reservation cutoff, a full class, and group or age eligibility do not reject it. A canceled class, a view-only class, and someone already on that date still do.
+  - Out of scope: a separate override with a confirmation and an audit log (L12), and the next task.
+  - *Completion notes:* 2026-12-06. **+ Reserve** on the attendees screen, for `manage_classes`. Cutoff, a full class, and eligibility do not block it. A shortfall can add credits when staff have `manage_credits`, then reserve. Close does neither. The next task is L62.
 
 ### L62 — Groups from registration
 

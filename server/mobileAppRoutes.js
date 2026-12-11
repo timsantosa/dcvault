@@ -65,7 +65,8 @@ module.exports = function addMobileAppRoutes(app, db) {
   app.use('/mobileapp/user/classPackages', checkPermission('manage_classes'), classPackageRoutes(db));
   app.use('/mobileapp/user/classes', checkPermission('manage_classes'), classRoutes(db));
   app.use('/mobileapp/user/schedule', checkPermission('reserve_classes'), memberScheduleRoutes(db));
-  // Reserve requires reserve_classes. Cancel is own profile or manage_classes.
+  // Reserve requires reserve_classes. Staff reserve requires manage_classes.
+  // Cancel is own profile or manage_classes.
   app.use('/mobileapp/user/reservations', reservationRoutes(db));
   app.use('/mobileapp/user/credits', checkPermission('manage_credits'), creditRoutes(db));
   app.use('/mobileapp/user/class-attendees', classAttendeeRoutes(db));

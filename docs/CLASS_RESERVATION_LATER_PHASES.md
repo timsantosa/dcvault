@@ -274,18 +274,18 @@ A lesson reservation waits for staff approval instead of saving immediately. Pha
 
 Staff can reserve an athlete after the reservation cutoff, or reserve an athlete who fails the group or age check. Phase 1 rejects both. Staff can already cancel someone else’s reservation after the cancellation cutoff, and that cancel returns the credit. Marking someone present does not recheck eligibility. How an override is confirmed, and whether it is written to an audit log ([L40](#l40-audit-log)), were not specified.
 
-A walk-in does not do this. A walk-in and a reservation are the same `classReservations` row. `walkIn` true means staff added that signup at check-in. It spends a credit the same way, and it can be marked present. It is allowed on the class’s calendar day and after, and it skips the reservation cutoff. It still rejects a future date, a full class, a view-only class, a canceled class, and a group or age mismatch. So staff can add an eligible athlete once the class day has started. They cannot book a future date after the cutoff, and they cannot put an ineligible athlete on the class.
+A walk-in does not do this. A walk-in and a reservation are the same `classReservations` row. `walkIn` true means staff added that signup at check-in. It spends a credit the same way, and it can be marked present. It is allowed on the class’s calendar day and after, and it skips the reservation cutoff. It still rejects a future date, a full class, a view-only class, a canceled class, and a group or age mismatch. So a walk-in can add an eligible athlete once the class day has started. It cannot book a future date, and it cannot put an ineligible athlete on the class. Reserving another athlete, including a future date, after the cutoff, onto a full class, or when they are ineligible, is [L61](#l61-coach-reserves-for-another-athlete).
 
 ### L61. Coach reserves for another athlete
 
 **Phase:** Phase 2  
-**Ready:** Rules written, ask before planning
+**Ready:** Shipped
 
-Staff can add a reservation for another athlete. It is a real signup: `walkIn` is false. It can be a future date. It spends a credit the same way a member reserve does. It is not a walk-in. A walk-in is still check-in on the class day or later, and it still skips the reservation cutoff.
+Staff with `manage_classes` add a reservation for another athlete from the attendees screen, beside Walk-in, including a future class. It is a real signup: `walkIn` is false. A past date is allowed too. It spends a credit the same way a member reserve does. A shortfall uses the walk-in add-credit step: `manage_credits` can add the credits and then reserve. Closing before either action adds nothing and reserves no one. It is not a walk-in. A walk-in is still check-in on the class day or later, and it still skips the reservation cutoff.
 
-This is not [L12](#l12-override-reservation-cutoff-or-eligibility). L12 stays unassigned.
+The reservation cutoff, a full class, and group or age eligibility do not reject this signup. A hidden class is allowed. A canceled class, a view-only class, someone already on that date, and a profile with no linked athlete are rejected. A dollar class confirms the price and is not charged.
 
-**Ask once before planning.** Who can do it (`manage_classes`, `manage_attendance`, or both), where the control sits, and whether the cutoff, a full class, and eligibility still reject it. Do not invent those answers.
+This is not [L12](#l12-override-reservation-cutoff-or-eligibility). L12 stays unassigned. There is no separate override step and no audit log.
 
 ---
 
