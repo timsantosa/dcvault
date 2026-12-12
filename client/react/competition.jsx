@@ -1,5 +1,6 @@
 import React from 'react'
 import apiHelpers from './api-helpers'
+import { retryPendingPayment, renderPaypalButton } from './paypalCheckout'
 const $ = window.$
 
 const parseFormValues = apiHelpers.parseFormValues
@@ -61,6 +62,21 @@ class Competition extends React.Component {
         this.setState({
             currentPage: (<AthleteInfo advance={this.advance.bind(this)} />),
             registrationOpen: true
+        })
+        retryPendingPayment(['compete']).then((result) => {
+            if (result && result.data && result.data.ok) {
+                this.setState({
+                    currentPage: (
+                        <div className='row'>
+                            <div className='col-xs-12' style={{textAlign: 'center'}}>
+                                <h1>Success!</h1>
+                                <p>Your payment was saved. Please check your email for confirmation.</p>
+                            </div>
+                        </div>
+                    ),
+                    registrationOpen: true
+                })
+            }
         })
     }
 
@@ -612,86 +628,26 @@ class Payment extends React.Component {
     }
 
     renderButton (amount) {
-        amount = parseFloat(amount)
-
-        var cont = this.continue.bind(this)
-        var dateLst = ""
-        if(this.props.data.athleteInfo.dates1){
-            dateLst += this.props.data.athleteInfo.dates1 + ", "
-        }
-        if(this.props.data.athleteInfo.dates2){
-            dateLst += this.props.data.athleteInfo.dates2 + ", "
-        }
-        if(this.props.data.athleteInfo.dates3){
-            dateLst += this.props.data.athleteInfo.dates3 + ", "
-        }
-        if(this.props.data.athleteInfo.dates4){
-            dateLst += this.props.data.athleteInfo.dates4 + ", "
-        }
-        if(this.props.data.athleteInfo.dates5){
-            dateLst += this.props.data.athleteInfo.dates5 + ", "
-        }
-        if(this.props.data.athleteInfo.dates6){
-            dateLst += this.props.data.athleteInfo.dates6 + ", "
-        }
-        if(this.props.data.athleteInfo.dates7){
-            dateLst += this.props.data.athleteInfo.dates7 + ", "
-        }
-        if(this.props.data.athleteInfo.dates8){
-            dateLst += this.props.data.athleteInfo.dates8 + ", "
-        }
-        if(this.props.data.athleteInfo.dates9){
-            dateLst += this.props.data.athleteInfo.dates9 + ", "
-        }
-        if(this.props.data.athleteInfo.dates10){
-            dateLst += this.props.data.athleteInfo.dates10 + ", "
-        }
-        this.props.data.athleteInfo.dates1 = dateLst
-        var paymentDescription = 'Athlete Name: ' + this.props.data.athleteInfo.fname + ' ' + this.props.data.athleteInfo.lname + '\nAthlete Email: ' + this.props.data.athleteInfo.email + 'Weeks: ' + dateLst
-
-
-        paypal.Button.render({ // eslint-disable-line
-            env: window.configVariables.PAYPAL_MODE, // sandbox | production
-            client: {
-                sandbox: window.configVariables.PAYPAL_SANDBOX_ID,
-                production: window.configVariables.PAYPAL_CLIENT_ID
+        renderPaypalButton({
+            container: '#paypal-button-container',
+            flow: 'compete',
+            amount: parseFloat(amount),
+            fields: { purchaseInfo: this.props.data },
+            onPaid: (paid) => {
+                this.continue(paid)
             },
-            commit: true,
-
-            style: {
-                size: 'responsive',
-                shape: 'rect',
-                color: 'silver',
-                label: 'pay'
-            },
-
-            payment: function (data, actions) {
-                return actions.payment.create({
-                    payment: {
-                        transactions: [
-                            {
-                                amount: { total: amount.toFixed(2), currency: 'USD' },
-                                note_to_payee: paymentDescription
-                            }
-                        ]
-                    }
-                })
-            },
-
-            // onAuthorize() is called when the buyer approves the payment
-            onAuthorize: function (data, actions) {
-                return actions.payment.execute().then(function () {
-                    cont(data)
-                })
+            onError: (message) => {
+                this.setState({ errorText: message })
             }
-
-        }, '#paypal-button-container')
+        })
     }
 
-    continue (data) {
+    continue (paid) {
         this.props.advance('event-payment', {
-            paymentId: data.paymentID,
-            payerId: data.payerID
+            paymentId: paid.orderID,
+            payerId: paid.orderID,
+            saved: true,
+            emailSent: !!paid.emailSent
         })
     }
 
@@ -753,13 +709,30 @@ class Confirmation extends React.Component {
         super(props)
 
         let athleteEmail = this.props.data.athleteInfo.email
+        let payment = this.props.data['event-payment'] || {}
+
+        const sendEmail = () => {
+            if (payment.emailSent || !apiHelpers.validateEmail(athleteEmail)) {
+                return
+            }
+            apiHelpers.sendEventConfirmationEmail(athleteEmail, this.props.data)
+        }
+
+        if (payment.saved) {
+            this.state = {
+                title: 'Success!',
+                message: 'Please check your email for Confirmation and Event information. Thank you!'
+            }
+            sendEmail()
+            return
+        }
 
         this.state = {
             title: 'Loading...',
             message: 'Please wait, your purchase is being processed'
         }
 
-        apiHelpers.finalizeEventPayment(this.props.data)
+        apiHelpers.finalizeEventPayment(this.props.data, 'compete')
             .then((response) => {
                 if (!response.data.ok) {
                     this.setState({
@@ -771,10 +744,8 @@ class Confirmation extends React.Component {
                         title: 'Success!',
                         message: 'Please check your email for Confirmation and Event information. Thank you!'
                     })
-
-                    //Send the athlete a confirmation email
-                    if (apiHelpers.validateEmail(athleteEmail)) {
-                        apiHelpers.sendEventConfirmationEmail(athleteEmail, this.props.data)
+                    if (!response.data.emailSent) {
+                        sendEmail()
                     }
                 }
             })

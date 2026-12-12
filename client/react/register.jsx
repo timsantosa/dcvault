@@ -1,6 +1,7 @@
 import React from 'react'
 import apiHelpers from './api-helpers'
 import waivers from './waivers'
+import { readPendingPayment, clearPendingPayment, retryPendingPayment, renderPaypalButton } from './paypalCheckout'
 const $ = window.$
 
 const CATALOG_AUDIENCE_LABELS = {
@@ -116,7 +117,9 @@ class Register extends React.Component {
       data: {},
       showBar: false,
       registrationOpen: false,
-      existingAthletes: []
+      existingAthletes: [],
+      recovered: null,
+      pendingPaymentMessage: ''
     }
   }
 
@@ -180,6 +183,45 @@ class Register extends React.Component {
         loginButton.onclick = () => {
           window.location.href = '/home/'
         }
+        const showForm = () => {
+          this.setState({
+            currentPage: (<SelectPackage advance={this.advance.bind(this)} />),
+            pageNum: 1,
+            showBar: true
+          })
+        }
+        const pendingPayment = readPendingPayment()
+        if (pendingPayment && pendingPayment.flow === 'registration') {
+          this.setState({
+            currentPage: (
+              <div className='reg-center'>
+                <form className='reg-form' style={{textAlign: 'center'}}>
+                  <p className='reg-form__title'>Loading...</p>
+                  <p style={{fontFamily: 'var(--rd-font-body)', color: '#374151'}}>Finishing your registration. Do not pay again.</p>
+                </form>
+              </div>
+            ),
+            showBar: false
+          })
+          retryPendingPayment(['registration']).then((result) => {
+            if (result && result.data && result.data.ok) {
+              clearPendingPayment()
+              this.setState({ recovered: 'success', pendingPaymentMessage: '' })
+              return
+            }
+            if (result && result.data && result.data.charged === false) {
+              clearPendingPayment()
+            }
+            this.setState({
+              pendingPaymentMessage: (result && result.data && result.data.charged)
+                ? 'PayPal received your payment, and the registration is not saved yet. Do not pay again. Reopen this page in a moment, or email it@dcvault.com.'
+                : ''
+            })
+            showForm()
+          })
+        } else {
+          showForm()
+        }
         if (ENABLE_ATHLETE_SELECTOR) {
           // Skip the lookup for admins: the /users/info admin branch returns
           // every athlete in the system, which we don't want to surface in the
@@ -207,11 +249,6 @@ class Register extends React.Component {
             })
           })
         }
-        this.setState({
-          currentPage: (<SelectPackage advance={this.advance.bind(this)} />),
-          pageNum: 1,
-          showBar: true
-        })
       } else {
         loginButton.onclick = () => {
           loginDiv.style.opacity = 1
@@ -235,6 +272,21 @@ class Register extends React.Component {
   render () {
     window.scrollTo(0, 0)
     let stepper = this.state.showBar ? (<ProgressBar pageNum={this.state.pageNum} />) : ''
+    if (this.state.recovered === 'success') {
+      return (
+        <section id='register' className='reg-redesign'>
+          <div className='reg-center'>
+            <form className='reg-form' style={{textAlign: 'center'}}>
+              <p className='reg-form__title'>Success!</p>
+              <p style={{fontFamily: 'var(--rd-font-body)', color: '#374151', lineHeight: 1.6}}>Please check your email for Confirmation and Training information. Thank you!</p>
+              <div className='reg-section'>
+                <button type='button' className='reg-btn' onClick={() => { window.location.href = 'https://dcvault.com/' }}>Home</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      )
+    }
     if (this.state.registrationOpen) {
       return (
         <section id='register' className='reg-redesign'>
@@ -242,6 +294,9 @@ class Register extends React.Component {
           <div className='reg-split'>
             <RegHero />
             <div className='reg-main'>
+              {this.state.pendingPaymentMessage ? (
+                <div className='reg-error'><p>{this.state.pendingPaymentMessage}</p></div>
+              ) : ''}
               {this.state.currentPage}
             </div>
           </div>
@@ -1579,53 +1634,32 @@ class Payment extends React.Component {
 
   renderButton (amount) {
     amount = parseFloat(amount)
-
-    var cont = this.continue.bind(this)
-    var paymentDescription = 'Athlete Name: ' + this.props.data.athleteInfo.fname + ' ' + this.props.data.athleteInfo.lname + '\nAthlete Email: ' + this.props.data.athleteInfo.email
-
-    paypal.Button.render({ // eslint-disable-line
-      env: window.configVariables.PAYPAL_MODE, // sandbox | production
-      client: {
-        sandbox: window.configVariables.PAYPAL_SANDBOX_ID,
-        production: window.configVariables.PAYPAL_CLIENT_ID
+    const purchaseInfo = Object.assign({}, this.props.data)
+    purchaseInfo.payment = Object.assign({}, purchaseInfo.payment, { discount: this.state.discountCode })
+    renderPaypalButton({
+      container: '#paypal-button-container',
+      flow: 'registration',
+      amount: amount,
+      fields: { purchaseInfo: purchaseInfo },
+      onPaid: (paid) => {
+        this.continue({
+          paymentID: paid.orderID,
+          payerID: paid.orderID
+        }, { saved: true, emailSent: paid.emailSent })
       },
-      commit: true,
-
-      style: {
-        size: 'responsive',
-        shape: 'rect',
-        color: 'silver',
-        label: 'pay'
-      },
-
-      payment: function (data, actions) {
-        return actions.payment.create({
-          payment: {
-            transactions: [
-              {
-                amount: { total: amount.toFixed(2), currency: 'USD' },
-                note_to_payee: paymentDescription
-              }
-            ]
-          }
-        })
-      },
-
-    // onAuthorize() is called when the buyer approves the payment
-      onAuthorize: function (data, actions) {
-        return actions.payment.execute().then(function () {
-          cont(data)
-        })
+      onError: (message) => {
+        this.setState({ errorText: message })
       }
-
-    }, '#paypal-button-container')
+    })
   }
 
-  continue (data) {
+  continue (data, meta) {
     this.props.advance('payment', {
       paymentId: data.paymentID,
       payerId: data.payerID,
-      discount: this.state.discountCode
+      discount: this.state.discountCode,
+      saved: !!(meta && meta.saved),
+      emailSent: !!(meta && meta.emailSent)
     })
   }
 
@@ -1755,8 +1789,8 @@ class Payment extends React.Component {
               <input ref='discountBox' type='text' name='discount' placeholder='Discount Code' />
               <button type='button' className='reg-btn' onClick={this.applyDiscount.bind(this)}>Apply</button>
             </div>
-            {errorContainer}
           </div>
+          {errorContainer}
 
           <p className='reg-subnote' style={{marginTop: '20px'}}>Click the button to process your payment through PayPal</p>
           <div className='reg-section' style={{textAlign: 'center'}}>
@@ -1773,6 +1807,33 @@ class Confirmation extends React.Component {
     super(props)
 
     let athleteEmail = this.props.data.athleteInfo.email
+    let payment = this.props.data.payment || {}
+
+    const sendEmails = () => {
+      apiHelpers.getUserData()
+      .then((response) => {
+        if (response && response.data && response.data.ok) {
+          if (response.data.user.email && apiHelpers.validateEmail(response.data.user.email)) {
+            apiHelpers.sendConfirmationEmail(response.data.user.email, this.props.data)
+
+            if (response.data.user.email !== athleteEmail) {
+              apiHelpers.sendConfirmationEmail(athleteEmail, this.props.data)
+            }
+          }
+        }
+      })
+    }
+
+    if (payment.saved) {
+      this.state = {
+        title: 'Success!',
+        message: 'Please check your email for Confirmation and Training information. Thank you!'
+      }
+      if (!payment.emailSent) {
+        sendEmails()
+      }
+      return
+    }
 
     this.state = {
       title: 'Loading...',
@@ -1781,7 +1842,7 @@ class Confirmation extends React.Component {
 
     apiHelpers.finalizePayment(this.props.data)
     .then((response) => {
-      if (!response.data.ok) {
+      if (!response || !response.data || !response.data.ok) {
         this.setState({
           title: 'Uh-oh...',
           message: 'There was an error storing your payment information. Please email it@dcvault.com to verify that your payment went through, or recieve help to fix the issue if not.'
@@ -1791,18 +1852,9 @@ class Confirmation extends React.Component {
           title: 'Success!',
           message: 'Please check your email for Confirmation and Training information. Thank you!'
         })
-        apiHelpers.getUserData()
-        .then((response) => {
-          if (response.data.ok) {
-            if (response.data.user.email && apiHelpers.validateEmail(response.data.user.email)) {
-              apiHelpers.sendConfirmationEmail(response.data.user.email, this.props.data)
-
-              if (response.data.user.email !== athleteEmail) {
-                apiHelpers.sendConfirmationEmail(athleteEmail, this.props.data)
-              }
-            }
-          }
-        })
+        if (!response.data.emailSent) {
+          sendEmails()
+        }
       }
     })
   }

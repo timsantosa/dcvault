@@ -225,6 +225,48 @@ function resolveCatalogPurchase(input) {
   };
 }
 
+// Same decision as resolveCatalogPurchase, for a payment that has already been captured.
+// A package that was active at checkout can be inactive by the time the save runs.
+// That must not drop the purchase. When the package row and season are still usable, the grant is created anyway.
+// When they are not, the purchase is still saved and no grant is created.
+function resolvePaidCatalogPurchase(input) {
+  const decided = resolveCatalogPurchase(input);
+  if (decided.ok) {
+    return decided;
+  }
+
+  const source = input || {};
+  const packageId = parseCatalogMembership(source.membership);
+  const packages = source.packages || [];
+  let selected = null;
+  for (let i = 0; i < packages.length; i += 1) {
+    if (packageId != null && Number(packages[i].id) === packageId) {
+      selected = packages[i];
+      break;
+    }
+  }
+  if (selected && selected.name) {
+    const creditCount = normalizeCreditCount(selected.creditCount);
+    const creditOk = creditCount === null || (Number.isInteger(creditCount) && creditCount >= 1);
+    if (creditOk && SEASONS.indexOf(source.season) !== -1) {
+      return {
+        ok: true,
+        grant: true,
+        classPackage: {
+          id: Number(selected.id),
+          name: selected.name,
+          creditCount: creditCount,
+        },
+        membership: 'pkg:' + Number(selected.id),
+        group: selected.audience,
+        season: source.season,
+      };
+    }
+  }
+
+  return { ok: true, grant: false };
+}
+
 // Fields stored on a purchases row.
 // catalogPurchase: a successful resolveCatalogPurchase result, or null on the hardcoded form.
 // group, membership, and month are what the form submitted.
@@ -258,5 +300,6 @@ module.exports = {
   purchaseMembershipLabel,
   applyPurchaseMembershipLabels,
   resolveCatalogPurchase,
+  resolvePaidCatalogPurchase,
   registrationPurchaseFields,
 };
