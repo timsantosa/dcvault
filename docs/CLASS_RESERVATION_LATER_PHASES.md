@@ -1,9 +1,9 @@
 # Class Reservation — Later Phases
 
 **Status:** Phases filled in 2026-11-22. `unassigned` still needs a phase.  
-**Last updated:** 2026-11-30  
+**Last updated:** 2026-12-06  
 **Phase 1 (dark launch):** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
-**Phase 2 sessions:** [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md) — build order for the fourteen `Phase 2` items. This file stays the rule.  
+**Phase 2 sessions:** [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md) — build order for the `Phase 2` items. This file stays the rule.  
 **Screens for phase 1:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
 **Credit schema:** [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md)
 
@@ -157,6 +157,50 @@ The schedule chip and Upcoming classes use the quarter of the selected calendar 
 
 Shipped 2026-11-27. One function, `creditChip`, takes an optional `from`/`to` and an optional name. No dates means grants that cover now and every upcoming reservation.
 
+### L56. Notify reserved athletes starts off
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+The save and cancel sheets open with **Notify reserved athletes** off. Creating a class already saves without that notice and does not show the switch. Staff can still turn it on. The optional message stays, and it shows only while the switch is on.
+
+Under the switch, including while it is off, one sentence: people reserved on a changed date get one message. Time, date, place, and cancel count. Past dates are skipped.
+
+The switch still appears only for a save that changes the time, date, or place for the scope they pick, and for cancel. **This class only** looks at this date’s date and times and at the facility field. **Entire series** looks at the facility field, the series start and end, and the weekday rows. Choosing the other scope shows or hides the switch. The sentence does not change who is told. The switch is not stored on the series or the date. **Notify coach on reserve** is a different flag and still does not send ([L30](#l30-notify-coaches-on-reserve)).
+
+Shipped 2026-12-06. The save and cancel sheets open with the switch off. The sentence sits under the switch. Creating a class still saves without a notice.
+
+### L57. Series end date on the form
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+A repeating class needs an end date before the app saves the series, including a new series. That date is still included. Saving one date of a series does not require an end date and does not write one. A class that does not repeat still has no end date.
+
+The server still accepts a series with no end date. An existing open-ended series can be edited one day at a time.
+
+Shipped 2026-12-06. A repeating create and a series save reject a blank end date. Saving one date does not. A class that does not repeat still sends no end date. The server rule is unchanged.
+
+### L58. Capacity label
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+The agenda row shows how full the class is as `3 of 18`, on the right of the time. When spots taken are at least the capacity, the row says `Full`. It does not use a slash, which reads as a date.
+
+Class detail says `Full` in that same case. Otherwise it keeps `6 of 18 spots taken`.
+
+Shipped 2026-12-06. The agenda row and Upcoming classes use that label on the right of the time. Class detail says `Full` when the class is full.
+
+### L60. Red date headers
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+Schedule day headers use the theme tint as the background and accented text for the letters. Light mode is red with white letters. Dark mode is white with black letters. Upcoming classes uses the same header.
+
+Shipped 2026-12-06. The schedule and both Upcoming lists use that header. The hairline under it uses the same letter color.
+
 ---
 
 ## Reservations and poles
@@ -230,7 +274,18 @@ A lesson reservation waits for staff approval instead of saving immediately. Pha
 
 Staff can reserve an athlete after the reservation cutoff, or reserve an athlete who fails the group or age check. Phase 1 rejects both. Staff can already cancel someone else’s reservation after the cancellation cutoff, and that cancel returns the credit. Marking someone present does not recheck eligibility. How an override is confirmed, and whether it is written to an audit log ([L40](#l40-audit-log)), were not specified.
 
-A walk-in does not do this. A walk-in and a reservation are the same `classReservations` row. `walkIn` true means staff added that signup at check-in. It spends a credit the same way, and it can be marked present. It is allowed on the class’s calendar day and after, and it skips the reservation cutoff. It still rejects a future date, a full class, a view-only class, a canceled class, and a group or age mismatch. So staff can add an eligible athlete once the class day has started. They cannot book a future date after the cutoff, and they cannot put an ineligible athlete on the class.
+A walk-in does not do this. A walk-in and a reservation are the same `classReservations` row. `walkIn` true means staff added that signup at check-in. It spends a credit the same way, and it can be marked present. It is allowed on the class’s calendar day and after, and it skips the reservation cutoff. It still rejects a future date, a full class, a view-only class, a canceled class, and a group or age mismatch. So a walk-in can add an eligible athlete once the class day has started. It cannot book a future date, and it cannot put an ineligible athlete on the class. Reserving another athlete, including a future date, after the cutoff, onto a full class, or when they are ineligible, is [L61](#l61-coach-reserves-for-another-athlete).
+
+### L61. Coach reserves for another athlete
+
+**Phase:** Phase 2  
+**Ready:** Shipped
+
+Staff with `manage_classes` add a reservation for another athlete from the attendees screen, beside Walk-in, including a future class. It is a real signup: `walkIn` is false. A past date is allowed too. It spends a credit the same way a member reserve does. A shortfall uses the walk-in add-credit step: `manage_credits` can add the credits and then reserve. Closing before either action adds nothing and reserves no one. It is not a walk-in. A walk-in is still check-in on the class day or later, and it still skips the reservation cutoff.
+
+The reservation cutoff, a full class, and group or age eligibility do not reject this signup. A hidden class is allowed. A canceled class, a view-only class, someone already on that date, and a profile with no linked athlete are rejected. A dollar class confirms the price and is not charged.
+
+This is not [L12](#l12-override-reservation-cutoff-or-eligibility). L12 stays unassigned. There is no separate override step and no audit log.
 
 ---
 
@@ -360,9 +415,20 @@ The profile progress block can show the current quarter or the next quarter. Sma
 
 The block opens on the current quarter. If no grant covers the current quarter and a grant covers the next quarter, it opens on the next quarter. Website purchases and staff grants both count. Running out of credits does not by itself switch quarters. If neither quarter has a grant, it stays on the current quarter and keeps today’s empty state.
 
-The meter, attended count, remaining, reserved, and the expire line all follow the quarter on screen. Tapping the block still opens class history. Unlimited and “No classes this quarter” stay as they are in phase 1 for whichever quarter is showing.
+The meter, attended count, remaining, reserved, and the expire line all follow the quarter on screen. Tapping the block still opens class history. Unlimited and “No classes this quarter” stay as they are in phase 1 for whichever quarter is showing. The arc color is [L59](#l59-progress-meter-color).
 
 Shipped 2026-11-30. One progress response carries both quarters. A grant covers a quarter when its window overlaps that quarter, including a used-up grant, a removal, and a grant that ended earlier in the quarter. The app switches with the chevrons or a horizontal swipe. Class history’s quarter filter is unchanged.
+
+### L59. Progress meter color
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+The profile semicircle is remaining credits over purchased for the quarter on screen. Full means credits are left. Empty means they are used up. The arc is one solid color.
+
+Green when the quarter is unlimited, or at least two thirds of the purchased credits remain. Yellow when at least one third remain and fewer than two thirds. Red when fewer than one third remain, including none left. Yellow and red are the meter colors, not the warning, gold, or destructive colors. An 8-credit quarter is green at 6–8 left, yellow at 3–5, and red at 0–2. The empty arc stays hidden. No gradient.
+
+Shipped 2026-12-06. The arc uses the theme green, yellow, and red. Unlimited stays green.
 
 ### L54. Package name on the admin purchases table
 
@@ -374,6 +440,15 @@ The website admin panel’s Registered Athletes table shows the membership colum
 The table looks up that package and shows its name and how many credits the purchase gave. The count is the grant created for that purchase, so a later edit to the package does not change an old row. Unlimited stays the word Unlimited. A row that is not `pkg:<id>`, including the older `8classes` values, keeps the stored text.
 
 Shipped 2026-12-01. The admin membership cell shows the current package name and that purchase’s grant count (`Open 8 · 8`, or `Open 8 · Unlimited`). A missing package or a purchase with no grant keeps the stored text. Checkout still writes `pkg:<id>`.
+
+### L62. Groups from registration
+
+**Phase:** Phase 2  
+**Ready:** Named only
+
+A Fly Kids or All Ages purchase should let that athlete reserve without an admin setting groups by hand. Today an empty profile counts as Open / All Ages for eligibility and nothing is saved, so a Fly Kids class stays closed. That fallback is still the open question in the PRD (§16 item 2).
+
+**Ask once before planning.** Whether `classPackages` gets an optional training group, and whether an empty profile should take groups from the latest purchase or a later credit grant on the associated athlete. Do not invent the write path.
 
 ### L27. History export
 
@@ -557,7 +632,7 @@ These stay open in PRD §16. They are listed here so a phase split does not drop
 | Topic | What is still open | Related item |
 | --- | --- | --- |
 | Roster privacy | Members can see names and photos for now. Tighten to coaches only if gym culture changes. | — |
-| Training group fallback | An athlete with no groups counts as Open / All Ages, and nothing is saved. Still open: derive a saved group from a purchase, or require an admin to set one. | — |
+| Training group fallback | An athlete with no groups counts as Open / All Ages, and nothing is saved. Still open: derive a saved group from a purchase, or require an admin to set one. | [L62](#l62-groups-from-registration) |
 | Walk-in overdraft | Do not build a debt ledger until this is chosen. | [L16](#l16-overdraft-credits) |
 | Automatic discount eligibility | How non-time-based discounts are verified, and whether they stack with manual codes. | [L23](#l23-automatic-discounts) |
 | Calendar timezone | Confirm the IANA zone when the sync is built. | [L37](#l37-separate-google-calendar-sync) |

@@ -2,6 +2,7 @@ import React from 'react'
 import apiHelpers from './api-helpers'
 import GenericModal from './generic-modal.jsx'
 import AccountCard from './account-card.jsx'
+import { retryPendingPayment, renderPaypalButton } from './paypalCheckout'
 const $ = window.$
 
 class AccountPanel extends React.Component {
@@ -31,6 +32,7 @@ class AccountPanel extends React.Component {
   componentDidMount () {
     this.isLoggedIn()
     this.populateUserInfo()
+    retryPendingPayment(['pole_quarterly', 'pole_48h'])
   }
 
   isLoggedIn () {
@@ -432,64 +434,29 @@ class PoleRentalPurchase extends React.Component {
     }
   }
 
-  continue (data) {
-    apiHelpers.requestPole(this.props.athlete.id, this.props.period, this.props.quarter).then(res => {
-      if (res.data.ok) {
+  renderButton () {
+    const flow = this.props.period === 'quarterly' ? 'pole_quarterly' : 'pole_48h'
+    renderPaypalButton({
+      container: '#paypal-button-container',
+      flow: flow,
+      amount: this.state.price * 1.03,
+      fields: {
+        athleteId: this.props.athlete.id,
+        quarter: this.props.quarter
+      },
+      onPaid: () => {
         this.setState({
           successfulPayment: true,
           statusText: 'Your request has been processed. Please see the head coach at your next training session to check out your Pole'
         })
-      } else {
+      },
+      onError: (message) => {
         this.setState({
           failedPayment: true,
-          statusText: 'Request Failed. Please check your PayPal records to verify the payment, and contact us to resolve the issue'
+          statusText: message
         })
       }
     })
-  }
-
-  renderButton () {
-    let amount = 1.03 * this.state.price
-
-    var cont = this.continue.bind(this)
-    var paymentDescription = 'Pole rental: ' + this.state.periodDisplay + '; Athlete: ' + this.props.athlete.firstName + ' ' + this.props.athlete.lastName
-
-    paypal.Button.render({ // eslint-disable-line
-      env: window.configVariables.PAYPAL_MODE, // sandbox | production
-      client: {
-        sandbox: window.configVariables.PAYPAL_SANDBOX_ID,
-        production: window.configVariables.PAYPAL_CLIENT_ID
-      },
-      commit: true,
-
-      style: {
-        size: 'responsive',
-        shape: 'rect',
-        color: 'silver',
-        label: 'pay'
-      },
-
-      payment: function (data, actions) {
-        return actions.payment.create({
-          payment: {
-            transactions: [
-              {
-                amount: { total: amount.toFixed(2), currency: 'USD' },
-                note_to_payee: paymentDescription
-              }
-            ]
-          }
-        })
-      },
-
-    // onAuthorize() is called when the buyer approves the payment
-      onAuthorize: function (data, actions) {
-        return actions.payment.execute().then(function () {
-          cont(data)
-        })
-      }
-
-    }, '#paypal-button-container')
   }
 
   render () {

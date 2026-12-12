@@ -6,6 +6,7 @@ const {
   inviteOnlyPackages,
   parseCatalogMembership,
   resolveCatalogPurchase,
+  resolvePaidCatalogPurchase,
   registrationPurchaseFields,
 } = require('../lib/registrationCatalog');
 
@@ -144,6 +145,36 @@ describe('resolveCatalogPurchase', () => {
 
     const season = resolveCatalogPurchase(Object.assign({}, purchase, { season: 'autumn' }));
     expect(season).toEqual({ ok: false, message: 'Choose a training session.' });
+  });
+});
+
+describe('resolvePaidCatalogPurchase', () => {
+  const purchase = {
+    useClassPackageCatalog: true,
+    membership: 'pkg:3',
+    packages: catalog,
+    inviteLevel: null,
+    season: 'fall',
+  };
+
+  it('keeps a package that is no longer active so a captured payment still grants', () => {
+    const inactive = catalog.map((row) => row.id === 3 ? Object.assign({}, row, { active: false }) : row);
+    expect(resolveCatalogPurchase(Object.assign({}, purchase, { packages: inactive })).ok).toBe(false);
+    expect(resolvePaidCatalogPurchase(Object.assign({}, purchase, { packages: inactive }))).toEqual({
+      ok: true,
+      grant: true,
+      classPackage: { id: 3, name: '8 Classes', creditCount: 8 },
+      membership: 'pkg:3',
+      group: 'adult',
+      season: 'fall',
+    });
+  });
+
+  it('still saves when the package row is gone, without a grant', () => {
+    expect(resolvePaidCatalogPurchase(Object.assign({}, purchase, { membership: 'pkg:99' }))).toEqual({
+      ok: true,
+      grant: false,
+    });
   });
 });
 

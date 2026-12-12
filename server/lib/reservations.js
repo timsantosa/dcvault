@@ -52,15 +52,27 @@ function decideReserve(input) {
   if (!note.ok) {
     return note;
   }
-  const dollarCost = session.dollarCost == null || session.dollarCost === ''
-    ? 0
-    : Number(session.dollarCost);
-  return {
-    ok: true,
-    note: note.value,
-    creditCost: wholeCost(session.creditCost),
-    paymentStatus: dollarCost > 0 ? 'external' : null,
-  };
+  return Object.assign({ ok: true, note: note.value }, signupTerms(session));
+}
+
+// Whether staff with manage_classes may reserve another athlete. Input:
+// session and alreadyReserved. Group, age, the reservation cutoff, and
+// capacity are not applied, and a hidden class is allowed. A canceled class,
+// a view-only class, and an existing signup are rejected. Returns the same
+// credit cost and payment status as decideReserve. The caller inserts the
+// row with walkIn false.
+function decideStaffReserve(input) {
+  const session = input.session;
+  if (session.status === 'canceled') {
+    return reject(409, 'Canceled');
+  }
+  if (isOff(session.isReservable)) {
+    return reject(409, 'View only');
+  }
+  if (input.alreadyReserved) {
+    return reject(409, 'Already reserved.');
+  }
+  return Object.assign({ ok: true }, signupTerms(session));
 }
 
 // Who may cancel this signup. permissions is the caller's keys. ownsProfile
@@ -333,6 +345,18 @@ function durationLabel(minutes) {
   return minutes === 1 ? '1 minute' : minutes + ' minutes';
 }
 
+// creditCost is a whole number; 0 means the signup has no credit hold.
+// paymentStatus is 'external' when the class also has a dollar price.
+function signupTerms(session) {
+  const dollarCost = session.dollarCost == null || session.dollarCost === ''
+    ? 0
+    : Number(session.dollarCost);
+  return {
+    creditCost: wholeCost(session.creditCost),
+    paymentStatus: dollarCost > 0 ? 'external' : null,
+  };
+}
+
 // Credit costs are whole numbers. A fractional value is a caller bug, so this
 // throws instead of rounding it into a different cost.
 function wholeCost(value) {
@@ -382,6 +406,7 @@ function uniqueMoves(moves) {
 
 module.exports = {
   decideReserve,
+  decideStaffReserve,
   cancelAccess,
   decideMemberCancel,
   reservationEffects,

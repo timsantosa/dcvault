@@ -114,7 +114,7 @@ function presentSession(session, grants, now, allocations, signup, notEligible) 
   const creditCost = numericCost(session.creditCost);
   const spotsTaken = signup ? Number(signup.spotsTaken) : 0;
   const reserved = signup ? signup.reserved === true : false;
-  const block = blockReason(session, grants, now, creditCost, allocations, spotsTaken, reserved, notEligible);
+  const block = blockReason(session, grants, now, allocations, spotsTaken, reserved, notEligible);
   return {
     seriesId: session.seriesId,
     occursOn: session.occursOn,
@@ -171,7 +171,7 @@ function attendanceMark(session, signup, today) {
   return 'missed';
 }
 
-function blockReason(session, grants, now, creditCost, allocations, spotsTaken, reserved, notEligible) {
+function blockReason(session, grants, now, allocations, spotsTaken, reserved, notEligible) {
   if (session.status === 'canceled') {
     return 'Canceled';
   }
@@ -184,17 +184,26 @@ function blockReason(session, grants, now, creditCost, allocations, spotsTaken, 
   if (notEligible) {
     return NOT_ELIGIBLE;
   }
-  const start = classStartInstant(session.occursOn, session.startTime);
   const cutoffMs = Number(session.reservationCutoffMinutes) * 60 * 1000;
+  const start = classStartInstant(session.occursOn, session.startTime);
   if (now.getTime() >= start.getTime() - cutoffMs) {
     return closedReason(Number(session.reservationCutoffMinutes));
   }
   if (!reserved && spotsTaken >= Number(session.capacity)) {
     return 'Class is full';
   }
-  if (reserved || creditCost === 0) {
+  return creditShortfallReason(session, grants, now, allocations);
+}
+
+// Why this athlete cannot cover the class. Null when the class is free or a
+// grant covers it. Ignores the cutoff, capacity, and whether the class is
+// hidden, so a staff reserve can say this after those checks have been skipped.
+function creditShortfallReason(session, grants, now, allocations) {
+  const creditCost = numericCost(session.creditCost);
+  if (creditCost === 0) {
     return null;
   }
+  const start = classStartInstant(session.occursOn, session.startTime);
   if (canAfford(creditCost, grants, start, allocations)) {
     return null;
   }
@@ -429,6 +438,7 @@ module.exports = {
   memberScheduleRange,
   classStartInstant,
   presentMemberSchedule,
+  creditShortfallReason,
   attendanceMark,
   signupCounts,
   nyDateString,

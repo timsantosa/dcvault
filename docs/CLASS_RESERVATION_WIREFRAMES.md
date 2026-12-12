@@ -80,7 +80,7 @@ Athlete profile ──────┘           Cancel / delete class
 | Marker                    | Meaning                                                 |
 | ------------------------- | ------------------------------------------------------- |
 | Colored left bar          | Class / group color (Open, Adult, Elite, Private, etc.) |
-| `6/18`                    | Spots taken / capacity                                  |
+| `3 of 18`, or `Full`      | Spots taken, or no spots left                           |
 | **Reserved**              | Selected athlete already has a spot                     |
 | **Full**                  | Hard stop — no waitlist in MVP                          |
 | **Not eligible** + reason | Visible, but Reserve is blocked                         |
@@ -124,6 +124,8 @@ Replaces the current Google Calendar view **only** for beta users. Same tab, sam
 
 There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past rows are dimmed. Whole months load around today, and more load as the person moves. A month’s classes show up together. Older attendance is Class history, opened by tapping the progress block on the profile. A website calendar for coaches is later (L46).
 
+Day headers use the theme tint as the background and accented text for the letters. Light mode is red with white letters. Dark mode is white with black letters. Upcoming classes uses the same header.
+
 ```
 ┌─────────────────────────────────────┐
 │ 9:41                           ▂▅▇  │
@@ -145,7 +147,7 @@ There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past r
 │                                     │
 │  TUESDAY, AUG 25                    │
 │  ┌─ Open ───────────────────────┐   │
-│  │ 4:00–6:00 PM           6/18  │   │
+│  │ 4:00–6:00 PM        6 of 18  │   │
 │  │ Open Vault                   │   │
 │  │ Summer 2026                  │   │
 │  │ DC Vault                     │   │
@@ -155,7 +157,7 @@ There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past r
 │  │              [ Reserve ]     │   │
 │  └──────────────────────────────┘   │
 │  ┌─ Elite ──────────────────────┐   │
-│  │ 6:30–8:00 PM            2/8  │   │
+│  │ 6:30–8:00 PM         2 of 8  │   │
 │  │ Elite Development            │   │
 │  │ Summer 2026                  │   │
 │  │ Not eligible · Open group    │   │
@@ -322,7 +324,7 @@ The class is never silently missing. The member can open it and read why they ca
 
 ```
 │  Open Vault                         │
-│  18 of 18 spots taken               │
+│  Full                               │
 │  ████████████████████  FULL         │
 │                                     │
 │  ┌─────────────────────────────┐    │
@@ -473,7 +475,7 @@ Semicircle is remaining vs total purchased for the quarter on screen. “Attende
 
 **Empty state:** when no finite or unlimited grant covers the quarter on screen, hide the semicircle and show `No classes this quarter`. The attended count and the chip line still show. That sentence stays the same on the next quarter.
 
-The line under the meter is the quarter chip with the name left off. The heading already names the quarter. The arc’s remaining count is that same number.
+The line under the meter is the quarter chip with the name left off. The heading already names the quarter. The arc’s remaining count is that same number. The arc is green when the quarter is unlimited or at least two thirds of the credits remain, yellow from one third up to that, and red below that.
 
 Small arrows sit on the left and right of the quarter label. The right arrow shows the next quarter. The left arrow returns to the current quarter. The arrow with nowhere to go is disabled. A horizontal swipe moves between those same two quarters. It opens on the current quarter unless nothing covers this quarter and something covers the next one. There is no earlier quarter and no quarter after the next one.
 
@@ -485,7 +487,7 @@ From your own profile, this is the schedule tab. The schedule stays underneath, 
 
 From another athlete’s profile, the same link stays on the team tab. It shows when you can already open their class history: `manage_credits`, or one of your own profiles that is not the selected one and you have `reserve_classes`. That list is their reservations. It does not switch the schedule tab, and it does not offer Reserve or Cancel.
 
-Rows are grouped under sticky day headers in the same form as the schedule (`Tuesday, Dec 2`, and `Today, Tuesday, Dec 2` when the class is today). Several classes on one day share that header. The header stays put while that day’s cards scroll. The card starts with the time.
+Rows are grouped under sticky day headers in the same form as the schedule (`Tuesday, Dec 2`, and `Today, Tuesday, Dec 2` when the class is today). The header uses the same tint background and accented letters as the schedule. Several classes on one day share that header. The header stays put while that day’s cards scroll. The card starts with the time.
 
 ```
 ┌─────────────────────────────────────┐
@@ -598,6 +600,7 @@ Each person has their own tertiary **Check in** button, with a large tap target,
 │  │                   Check in  │    │
 │  └─────────────────────────────┘    │
 │                                     │
+│  [ + Reserve ]                      │
 │  [ + Walk-in ]                      │
 │                                     │
 │  WALK-INS                           │
@@ -608,7 +611,7 @@ Each person has their own tertiary **Check in** button, with a large tap target,
 │  └─────────────────────────────┘    │
 ```
 
-**Interaction:** the name and the button are separate presses. No extra confirm on the happy path. Each row shows the athlete’s profile photo, or initials when they have none. **+ Walk-in** is a secondary button under the reserved list. A profile in one or more training groups shows those labels under the name (`Fly Kids, Elite Development`). No groups means no group line. A reservation note that is not empty shows under the name, below those labels. An empty note adds no line. Anyone who can open this list can read it. It is not editable here. A walk-in row on this coach view keeps the added-at and cost line after the labels, separated by ` · `.
+**Interaction:** the name and the button are separate presses. No extra confirm on the happy path. Each row shows the athlete’s profile photo, or initials when they have none. **+ Walk-in** is a secondary button under the reserved list. **+ Reserve** sits with it for `manage_classes`, including a future class where Walk-in is hidden. It is hidden on a canceled or view-only class. The sheet searches athletes the same way as a walk-in. The signup is a reservation (`walkIn` false) and spends a credit. The cutoff, a full class, and group or age do not block it. A shortfall offers the same add-credit step. Close before either action adds nothing and reserves no one. A profile in one or more training groups shows those labels under the name (`Fly Kids, Elite Development`). No groups means no group line. A reservation note that is not empty shows under the name, below those labels. An empty note adds no line. Anyone who can open this list can read it. It is not editable here. A walk-in row on this coach view keeps the added-at and cost line after the labels, separated by ` · `.
 
 Someone who reserved and is never checked in is a **no-show**. There is no separate “mark no-show” button — the credit was already taken at reserve time.
 
@@ -769,7 +772,7 @@ One form covers every current use case (open class, age-restricted, private, mee
 
 **Custom repeat:** a series can be mixed days and times (Sunday 11:30, Tuesday 6 PM, Thursday 7 PM) instead of “every Tuesday only.” Simple weekly is still the default shortcut. The day list starts on the weekday of the series start date, then the rest of the week, wrapping after Saturday. Add weekday picks the next free day in that order. Changing the series start date reorders the rows and the picker. Days already chosen stay on their weekdays. There is one facility field. It shows the place for the date you have open. Saving this date stores that place on the date. Saving the whole series stores it on the series when you changed the field. Each weekday row can set its own facility and address. A blank row keeps the series name and address. Tuesday above is at The Pit; Sunday and Thursday stay at the series facility. Saving this date does not change the weekday row.
 
-**End date** is optional. That last date is included. Leave it empty and the series keeps going. A one-week camp sets the end on the last day and adds a slot for each weekday it meets. A class that does not repeat is a single date.
+**End date** is required before the app saves a repeating series. That last date is included. Saving one date of a series does not require an end date and does not write one. The server still accepts a series with no end date. A one-week camp sets the end on the last day and adds a slot for each weekday it meets. A class that does not repeat is a single date.
 
 **Cutoffs** are **how long before start**, not “3:30 PM that day.” Same idea for reserve and cancel (often both 24 hours before).
 
@@ -794,13 +797,18 @@ Saving a repeating class asks:
 │  │     Sun / Tue / Thu         │    │
 │  │                             │    │
 │  │  Notify reserved athletes   │    │
-│  │  [ON]                       │    │
+│  │  [OFF]                      │    │
+│  │  People reserved on a       │    │
+│  │  changed date get one       │    │
+│  │  message. Time, date,       │    │
+│  │  place, and cancel count.   │    │
+│  │  Past dates are skipped.    │    │
 │  │                             │    │
 │  │  [ Cancel ]      [ Save ]   │    │
 │  └─────────────────────────────┘    │
 ```
 
-The notify switch and optional message appear when this save changes the time, date, or location for the scope they pick. A title-only save does not ask. Staff can **save without notifying**. Bulk “update pole note on every week of the series” is **not** a separate MVP tool — series edit covers the whole series, single-instance edit covers one day. Moving one class to another day is a single-instance edit. The other weeks stay on their usual days. Moving a class that does not repeat changes that class’s date.
+The notify switch starts off. The sentence under it shows whenever the switch does, including while it is off. The optional message appears only while the switch is on. The switch appears when this save changes the time, date, or location for the scope they pick. A title-only save does not ask. Staff can **save without notifying**. Bulk “update pole note on every week of the series” is **not** a separate MVP tool — series edit covers the whole series, single-instance edit covers one day. Moving one class to another day is a single-instance edit. The other weeks stay on their usual days. Moving a class that does not repeat changes that class’s date.
 
 ### G4. Cancel a member’s reservation (staff)
 
@@ -839,8 +847,11 @@ CANCEL CLASS (reversible)
 │  ( ) This class only                │
 │  ( ) Entire series                  │
 │                                     │
-│  Notify reserved athletes    [ON]   │
-│  Optional message…                  │
+│  Notify reserved athletes    [OFF]  │
+│  People reserved on a changed date  │
+│  get one message. Time, date,       │
+│  place, and cancel count. Past      │
+│  dates are skipped.                 │
 │                                     │
 │  [ Back ]     [ Cancel class ]      │
 └─────────────────────────────────────┘

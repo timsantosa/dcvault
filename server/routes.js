@@ -5,56 +5,36 @@ const jwt = require('jwt-simple')
 const express = require('express')
 const bcrypt = require('bcrypt-nodejs')
 const helpers = require('./lib/helpers')
-const { buildWebsitePurchaseGrant } = require('./lib/creditInventory')
-const { toClassPackageJson } = require('./lib/classPackageCatalog')
 const {
-  isCatalogFlagOn,
   visibleClassPackages,
   inviteOnlyPackages,
-  resolveCatalogPurchase,
-  registrationPurchaseFields,
   applyPurchaseMembershipLabels,
 } = require('./lib/registrationCatalog')
+const { loadCatalogState, saveRegistrationPurchase } = require('./lib/saveRegistrationPurchase')
+const { saveEventPurchase } = require('./lib/saveEventPurchase')
+const { savePoleRental } = require('./lib/savePoleRental')
+const { validPaypalId } = require('./lib/registrationCheckout')
+const { warnIfPaypalNotConfigured } = require('./lib/paypalApi')
+const { startCheckout, finishCheckout } = require('./lib/paymentCheckout')
 const config = require('./config/config')
 const bodyParser = require('body-parser')
 const morgan = require('morgan')
 const addMobileAppRoutes = require('./mobileAppRoutes');
 
-async function loadCatalogState(db) {
-  const settings = await db.tables.RegistrationSettings.findOne({ where: { id: 1 } });
-  const useClassPackageCatalog = isCatalogFlagOn(settings);
-  if (!useClassPackageCatalog) {
-    return { useClassPackageCatalog: false, packages: [] };
+async function userFromToken(db, token) {
+  if (!token) {
+    return null;
   }
-  const rows = await db.tables.ClassPackages.findAll();
-  return {
-    useClassPackageCatalog: true,
-    packages: rows.map(toClassPackageJson),
-  };
-}
-
-async function createWebsitePurchaseGrant(db, input) {
-  const existing = await db.tables.CreditGrants.findAll({
-    where: { purchaseId: input.purchaseId },
-  });
-  const built = buildWebsitePurchaseGrant({
-    athleteId: input.athleteId,
-    classPackage: input.classPackage,
-    purchaseId: input.purchaseId,
-    season: input.season,
-    today: new Date(),
-    existingGrants: existing,
-  });
-  if (!built.created) {
-    return;
-  }
+  let decoded;
   try {
-    await db.tables.CreditGrants.create(built.grant);
+    decoded = jwt.decode(token, config.auth.secret);
   } catch (error) {
-    if (!error || error.name !== 'SequelizeUniqueConstraintError') {
-      throw error;
-    }
+    return null;
   }
+  if (!decoded || decoded.id == null) {
+    return null;
+  }
+  return db.tables.Users.findOne({ where: { id: decoded.id, email: decoded.email } });
 }
 
 module.exports = (app, db) => {
@@ -249,29 +229,18 @@ module.exports = (app, db) => {
             if (!athlete || (!user.isAdmin && athlete.userId !== user.id)) {
               res.status(400).send({ok: false, message: 'athlete not found'})
             } else {
-              let request = {
-                type: req.body.period,
-                year: (new Date()).getFullYear()
-              }
-              let expiration
-              if (request.type === 'quarterly') {
-                if (req.body.quarter === 'winter') {
-                  expiration = new Date(request.year, 2, 1)
-                } else if (req.body.quarter === 'spring') {
-                  expiration = new Date(request.year, 5, 1)
-                } else if (req.body.quarter === 'summer') {
-                  expiration = new Date(request.year, 8, 1)
-                } else {
-                  expiration = new Date(request.year, 11, 1)
+              savePoleRental(db, {
+                athleteId: athlete.id,
+                period: req.body.period,
+                quarter: req.body.quarter,
+              }).then((saved) => {
+                if (!saved.ok) {
+                  res.status(saved.status || 400).send({ ok: false, message: saved.message })
+                  return
                 }
-                if (expiration < Date.now()) {
-                  expiration = expiration.setFullYear(request.year + 1)
-                }
-              } else {
-                expiration = new Date(Date.now() + 1209600000)
-              }
-              db.tables.Rentals.create({expiration, athleteId: athlete.id}).then(rental => {
-                res.send({ok: true, message: 'rental request created', rental})
+                res.send({ ok: true, message: 'rental request created', rental: { id: saved.purchaseId } })
+              }).catch(() => {
+                res.status(500).send({ ok: false, message: 'db error' })
               })
             }
           })
@@ -494,159 +463,109 @@ module.exports = (app, db) => {
     }
   })
 
+  // Creates a PayPal order without capturing it. The browser only approves the order.
+  // /payments/paypal/capture-order captures and writes the purchase in one request.
+  app.post('/payments/paypal/create-order', async (req, res) => {
+    try {
+      const flow = req.body.flow;
+      warnIfPaypalNotConfigured();
+      let userId = null;
+      if (flow === 'registration' || flow === 'pole_quarterly' || flow === 'pole_48h') {
+        const foundUser = await userFromToken(db, req.body.token);
+        if (!foundUser) {
+          return res.status(403).send({ ok: false, message: 'bad user token' });
+        }
+        userId = foundUser.id;
+        if (flow !== 'registration') {
+          const athlete = await db.tables.Athletes.findOne({ where: { id: req.body.athleteId } });
+          if (!athlete || (!foundUser.isAdmin && athlete.userId !== foundUser.id)) {
+            return res.status(400).send({ ok: false, message: 'athlete not found' });
+          }
+        }
+      }
+      const started = await startCheckout(db, { flow: flow, body: req.body, userId: userId });
+      if (!started.ok) {
+        return res.status(started.status || 400).send({ ok: false, message: started.message });
+      }
+      return res.send({ ok: true, orderID: started.orderID });
+    } catch (error) {
+      console.error('PayPal create order error:', error);
+      return res.status(500).send({ ok: false, message: 'a db error has occurred' });
+    }
+  });
+
+  // Captures the PayPal order and writes the registration, event, or rental.
+  // Safe to call again for the same order, including after the tab has closed.
+  app.post('/payments/paypal/capture-order', async (req, res) => {
+    const orderID = req.body.orderID;
+    if (!validPaypalId(orderID)) {
+      return res.status(400).send({ ok: false, charged: false, message: 'missing payment details' });
+    }
+    try {
+      const checkout = await db.tables.RegistrationCheckouts.findOne({ where: { paypalPaymentId: orderID } });
+      if (!checkout) {
+        return res.status(404).send({ ok: false, charged: false, message: 'checkout not found' });
+      }
+      const flow = checkout.flow || 'registration';
+      if (flow === 'registration' || flow === 'pole_quarterly' || flow === 'pole_48h') {
+        const foundUser = await userFromToken(db, req.body.token);
+        if (!foundUser || foundUser.id !== checkout.userId) {
+          return res.status(403).send({ ok: false, charged: false, message: 'bad user token' });
+        }
+      }
+      const finished = await finishCheckout(db, checkout);
+      if (!finished.ok) {
+        return res.status(finished.status || 500).send({
+          ok: false,
+          charged: !!finished.charged,
+          message: finished.message,
+        });
+      }
+      return res.send({
+        ok: true,
+        message: 'purchase record saved',
+        alreadySaved: !!finished.alreadySaved,
+        emailSent: !!finished.emailSent,
+        orderID: orderID,
+        purchaseId: finished.purchaseId,
+      });
+    } catch (error) {
+      console.error('PayPal capture order error:', orderID, error.message);
+      return res.status(500).send({
+        ok: false,
+        charged: true,
+        message: 'Your payment was received, but the registration is not saved yet.',
+      });
+    }
+  });
+
   app.post('/registration/finalize', async (req, res) => {
     try {
       if (!req.body.purchaseInfo || !req.body.token) {
-        return res.status(400).send({ ok: false, message: 'missing purchase details' });
+        return res.status(400).send({ ok: false, charged: true, message: 'missing purchase details' });
       }
-  
-      let user = jwt.decode(req.body.token, config.auth.secret);
-      let foundUser = await db.tables.Users.findOne({ where: { id: user.id, email: user.email } });
-  
+
+      const foundUser = await userFromToken(db, req.body.token);
       if (!foundUser) {
-        return res.status(403).send({ ok: false, message: 'bad user token' });
+        return res.status(403).send({ ok: false, charged: true, message: 'bad user token' });
       }
 
-      const catalogState = await loadCatalogState(db);
-      let catalogPurchase = null;
-      if (catalogState.useClassPackageCatalog) {
-        const selectPackage = req.body.purchaseInfo.selectPackage || {};
-        let inviteLevel = null;
-        if (selectPackage.invite) {
-          const invite = await db.tables.Invites.findOne({ where: { code: selectPackage.invite } });
-          if (invite) {
-            inviteLevel = invite.level;
-          }
-        }
-        const resolved = resolveCatalogPurchase({
-          useClassPackageCatalog: true,
-          membership: selectPackage.membership,
-          packages: catalogState.packages,
-          inviteLevel: inviteLevel,
-          season: selectPackage.quarter,
-        });
-        if (!resolved.ok) {
-          return res.status(400).send({ ok: false, message: resolved.message });
-        }
-        catalogPurchase = resolved;
-      }
-  
-      let athlete = req.body.purchaseInfo.athleteInfo;
-      let foundAthlete = null;
-      if (athlete.athleteId) {
-        foundAthlete = await db.tables.Athletes.findOne({
-          where: { id: athlete.athleteId, userId: user.id }
-        });
-      }
-      // Fallback only when creating new: scope match to this user (fixes cross-user match bug)
-      if (!foundAthlete && !athlete.athleteId) {
-        foundAthlete = await db.tables.Athletes.findOne({
-          where: { firstName: athlete.fname, lastName: athlete.lname, dob: athlete.dob, userId: user.id }
-        });
-      }
-  
-      let athleteData = {
-        firstName: athlete.fname,
-        lastName: athlete.lname,
-        dob: athlete.dob,
-        email: athlete.email,
-        notifications: athlete.lstserv,
-        emergencyContactName: athlete['emergency-contact'],
-        emergencyContactRelation: athlete['emergency-relation'],
-        emergencyContactMDN: athlete['emergency-phone'],
-        school: athlete.school,
-        state: athlete.state,
-        usatf: athlete.usatf,
-        gender: athlete.gender,
-        userId: user.id,
-        medConditions: athlete.conditions
-      };
-  
-      let newAthlete;
-      if (!foundAthlete) {
-        newAthlete = await db.tables.Athletes.create(athleteData);
-      } else {
-        newAthlete = await foundAthlete.update(athleteData);
-      }
-  
-      let purchaseInfo = req.body.purchaseInfo;
-      let athleteId = newAthlete.dataValues.id;
-      let userId = newAthlete.dataValues.userId;
-      let grp = purchaseInfo.selectPackage.group;
-      let mem = purchaseInfo.selectPackage.membership;
-      let mth = purchaseInfo.selectPackage.month;
-      let noapp = purchaseInfo.selectPackage.yesApparel;
-      let app = purchaseInfo.selectPackage.apparel;
-  
-      // Catalog checkout stores pkg:<id> and clears month. The hardcoded form
-      // keeps an adult's class package and month, and clears month for everyone
-      // else except fly-kids and basic memberships.
-      const purchaseFields = registrationPurchaseFields({
-        catalogPurchase: catalogPurchase,
-        group: grp,
-        membership: mem,
-        month: mth,
+      const saved = await saveRegistrationPurchase(db, {
+        userId: foundUser.id,
+        purchaseInfo: req.body.purchaseInfo,
       });
-      grp = purchaseFields.group;
-      mem = purchaseFields.membership;
-      mth = purchaseFields.month;
-  
-      if (!mem) {
-        mem = 'none';
+      if (!saved.ok) {
+        return res.status(saved.status || 400).send({ ok: false, charged: true, message: saved.message });
       }
-  
-      if (noapp === 'none') {
-        app = 'none';
-      } else {
-        if (app === '') {
-          app = 'purchased, need size';
-        }
-      }
-  
-      if (grp == 'fly-kids') {
-        purchaseInfo.selectPackage.strengthFam = 'yes';
-      }
-  
-      const purchase = await db.tables.Purchases.create({
-        athleteId: athleteId,
-        userId: userId,
-        quarter: catalogPurchase ? catalogPurchase.season : purchaseInfo.selectPackage.quarter,
-        month: mth,
-        group: grp,
-        facility: purchaseInfo.selectPackage.facility,
-        waiverSignatory: purchaseInfo.agreement.name,
-        size: app,
-        strength: purchaseInfo.selectPackage.strength,
-        strengthFam: purchaseInfo.selectPackage.strengthFam,
-        membership: mem,
-        waiverDate: purchaseInfo.agreement.date,
-        paymentId: purchaseInfo.payment.paymentId,
-        payerId: purchaseInfo.payment.payerId
+      return res.send({
+        ok: true,
+        message: 'purchase record saved',
+        alreadySaved: !!saved.alreadySaved,
+        emailSent: !!saved.emailSent,
       });
-
-      if (catalogPurchase) {
-        await createWebsitePurchaseGrant(db, {
-          athleteId: athleteId,
-          classPackage: catalogPurchase.classPackage,
-          purchaseId: purchase.id,
-          season: catalogPurchase.season,
-        });
-      }
-  
-      // Ensure `invite` and `discount` exist before deleting
-      if (purchaseInfo.selectPackage.invite) {
-        await db.tables.Invites.destroy({ where: { code: purchaseInfo.selectPackage.invite } });
-      }
-  
-      if (purchaseInfo.payment.discount) {
-        await db.tables.Discounts.destroy({ where: { code: purchaseInfo.payment.discount } });
-      }
-  
-      return res.send({ ok: true, message: 'purchase record saved' });
-  
     } catch (error) {
-      console.error("Registration Finalize Error:", error);
-      return res.status(500).send({ ok: false, message: 'a db error has occurred', error: error.message });
+      console.error('Registration Finalize Error:', error);
+      return res.status(500).send({ ok: false, charged: true, message: 'a db error has occurred', error: error.message });
     }
   });
   
@@ -657,53 +576,20 @@ module.exports = (app, db) => {
                 return res.status(400).send({ok: false, message: 'missing purchase details'})
             }
 
-            const purchaseInfo = req.body.purchaseInfo
-            const event_athlete = purchaseInfo.athleteInfo
-            const payment = purchaseInfo['event-payment'] || {}
-            const ageInt = parseInt(event_athlete.age, 10)
-
-            // This runs AFTER PayPal has already charged the customer, so never
-            // reject here over a bad field — save what we have and log it.
-            // (A blank age previously caused paid registrations to be lost.)
-            if (isNaN(ageInt)) {
-                console.warn('Event finalize: missing/invalid age, saving with null age', {
-                    paymentId: payment.paymentId,
-                    age: event_athlete.age
-                })
-            }
-
-            const athleteData = {
-                firstName: event_athlete.fname,
-                lastName: event_athlete.lname,
-                email: event_athlete.email,
-                dob: event_athlete.dob,
-                pr: event_athlete.pr,
-                team: event_athlete.team,
-                usatf: event_athlete.usatf,
-                emergencyContactName: event_athlete['emergency-contact'],
-                emergencyContactMDN: event_athlete['emergency-phone'],
-                emergencyContactRelation: event_athlete['emergency-relation'],
-                gender: event_athlete.gender,
-                state: event_athlete.state,
-                division: event_athlete.division,
-                accomplishments: event_athlete.accomplishments,
-                dates: event_athlete.dates1,
-                age: isNaN(ageInt) ? null : ageInt
-            }
-
-            const athleteRecord = await db.tables.EventAthletes.create(athleteData)
-
-            const purchaseRecord = await db.tables.EventPurchases.create({
-                waiverSignatory: purchaseInfo.agreement ? purchaseInfo.agreement.name : 'Not provided',
-                waiverDate: purchaseInfo.agreement ? purchaseInfo.agreement.date : null,
-                paymentId: payment.paymentId || null,
-                payerId: payment.payerId || null,
-                athlete: event_athlete.fname + event_athlete.lname
+            const saved = await saveEventPurchase(db, {
+                flow: req.body.flow === 'compete' ? 'compete' : 'event_registration',
+                purchaseInfo: req.body.purchaseInfo,
             })
-            console.log('Event finalize saved:', {eventAthleteId: athleteRecord.id, eventPurchaseId: purchaseRecord.id, paymentId: payment.paymentId})
-
-            // Confirmation email is sent separately by the client via /event/email
-            res.send({ok: true, message: 'purchase record saved', athleteId: athleteRecord.id, purchaseId: purchaseRecord.id})
+            if (!saved.ok) {
+                return res.status(saved.status || 400).send({ ok: false, message: saved.message })
+            }
+            res.send({
+                ok: true,
+                message: 'purchase record saved',
+                purchaseId: saved.purchaseId,
+                alreadySaved: !!saved.alreadySaved,
+                emailSent: !!saved.emailSent,
+            })
         } catch (error) {
             const info = req.body.purchaseInfo || {}
             const athleteInfo = info.athleteInfo || {}

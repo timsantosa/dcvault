@@ -212,9 +212,9 @@ apiHelpers.finalizePayment = (purchaseInfo) => {
   })
 }
 
-apiHelpers.finalizeEventPayment = (purchaseInfo) => {
+apiHelpers.finalizeEventPayment = (purchaseInfo, flow) => {
   let token = getToken()
-    return axios.post('/event/finalize', {purchaseInfo: purchaseInfo, token: token})
+    return axios.post('/event/finalize', {purchaseInfo: purchaseInfo, token: token, flow: flow})
         .then((response) => {
           return response
         }).catch((error) => {

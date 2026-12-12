@@ -807,6 +807,21 @@ columns.registrationSettings = {
   useClassPackageCatalog: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false },
 };
 
+// Form payload saved before PayPal captures. status is pending, captured, or completed.
+// schema.sync() creates this table. Captured means PayPal has the money and the purchase
+// write has not finished; a retry of the same payment id completes it.
+columns.registrationCheckouts = {
+  userId: { type: Sequelize.INTEGER, allowNull: true },
+  // registration, event_registration, compete, pole_quarterly, or pole_48h.
+  // schema.sync() does not add this column to a table that already exists.
+  flow: { type: Sequelize.STRING, allowNull: false, defaultValue: 'registration' },
+  status: { type: Sequelize.STRING, allowNull: false },
+  paypalPaymentId: { type: Sequelize.STRING, allowNull: true },
+  amount: { type: Sequelize.STRING, allowNull: false },
+  payload: { type: Sequelize.TEXT, allowNull: false },
+  purchaseId: { type: Sequelize.INTEGER, allowNull: true },
+};
+
 // Catalog of athlete groups a class can allow. Seeded separately from startup.
 columns.trainingGroups = {
   key: { type: Sequelize.STRING, allowNull: false, unique: true },
@@ -1147,6 +1162,19 @@ const syncTables = (schema, force) => {
     ],
   });
   tables.RegistrationSettings = schema.define('registrationSetting', columns.registrationSettings);
+  tables.RegistrationCheckouts = schema.define('registrationCheckout', columns.registrationCheckouts, {
+    indexes: [
+      {
+        fields: ['paypalPaymentId'],
+        unique: true,
+        name: 'registration_checkouts_payment_unique',
+      },
+      {
+        fields: ['userId'],
+        name: 'registration_checkouts_user',
+      },
+    ],
+  });
 
   tables.TrainingGroups = schema.define('trainingGroup', columns.trainingGroups, {
     tableName: 'trainingGroups',

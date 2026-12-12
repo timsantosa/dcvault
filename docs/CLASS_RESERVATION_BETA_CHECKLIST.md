@@ -94,7 +94,7 @@ Needs `manage_attendance`. Use a class today or earlier that is not canceled.
 
 Needs `manage_classes`.
 
-- [ ] Tap **+** on the schedule and save a one-off class, then a repeating class with more than one weekday and an optional end date. — Both show on the schedule. Saving the repeating class asks this date or the whole series.
+- [ ] Tap **+** on the schedule and save a one-off class, then a repeating class with more than one weekday and an end date. — Both show on the schedule. A repeating class cannot be saved without an end date. Saving it asks this date or the whole series.
 - [ ] Set credits, a dollar price, or both, plus groups, ages, cutoffs, color, a note, and notify-coach-on-reserve. — The member schedule shows those settings. Notify-coach does not send a message.
 - [ ] **Copy from** a class already on the schedule. — The new form is filled from that series.
 - [ ] Turn off **Visible on member schedule**. — Members do not see it. Staff see it, labeled **Hidden from members**.

@@ -3,7 +3,7 @@
 **Version:** 1.3 (credit inventory design)  
 **Status:** Pre-engineering  
 **Scope:** Product and UX requirements only (no implementation specifics)  
-**Last updated:** 2026-11-30  
+**Last updated:** 2026-12-06  
 **Client walkthrough:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md) — MVP screen wireframes and flows (members, coaches, admin)  
 **Credit inventory:** [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md) — schema and spending rules (Task 2.1)  
 **Beta checklist:** [CLASS_RESERVATION_BETA_CHECKLIST.md](./CLASS_RESERVATION_BETA_CHECKLIST.md) — manual dark-launch pass (Task 13.1)  
@@ -275,7 +275,7 @@ Do **not** build a rigid "class types" catalog for MVP. Instead, provide **confi
 - Typical case: weekly on one weekday at one time.
 - **Custom series required for MVP:** one series can include mixed days and times, e.g. Sunday 11:30, Tuesday 6:00 PM, Thursday 7:00 PM. Staff add those day/time rows rather than creating three unrelated series when it is conceptually one repeating class. The day list starts on the weekday of the series start date, then the rest of the week, wrapping after Saturday. Changing that date reorders the rows and the picker. Days already chosen stay on their weekdays. Sunday is still 0.
 - Each weekday row can set its own location and address. A blank name keeps the series name and address. Editing one date can still put that date somewhere else, and that does not change the weekday row.
-- A repeating series may set an optional **end date**. That date is included. With no end date, the series continues.
+- A repeating series may set an **end date**. That date is included. With no end date, the series continues. The app form requires an end date before it saves the series. Saving one date does not. The server still accepts a series with no end date.
 - A short run such as a week-long camp is a repeating series with an end date and one slot per weekday it meets. It does not continue after the end date. A non-repeating class is a single session.
 - Edit **this occurrence only** or **entire series**.
 - Moving one session of a repeating series keeps it on that series. That original date drops off the schedule, the session shows on the new date, and the other weeks stay. The new day cannot be a weekday the series already uses. Moving a non-repeating class changes the series date itself.
@@ -505,6 +505,7 @@ An athlete is an **active member** if they have purchased a package for the curr
 ### Admin on behalf of member
 
 - Staff with `manage_classes` can **cancel a member's reservation** from the attendees row. That deletes the signup and returns the credit, including after the cancellation cutoff. The member can reserve that date again. No message is sent.
+- Staff with `manage_classes` can **reserve another athlete** from the attendees screen (**+ Reserve**), including a future date. The signup is a real reservation (`walkIn` false) and spends a credit the same way a member reserve does. The reservation cutoff, a full class, and group or age eligibility do not reject it. A canceled class, a view-only class, and someone already on that date do. A shortfall uses the walk-in add-credit step (`manage_credits`). Closing before either action does neither. A separate override with a confirmation and an audit log stays later (L12).
 
 
 
@@ -537,8 +538,9 @@ An athlete is an **active member** if they have purchased a package for the curr
 | Add credits to athlete                   | Yes (new credit record) |
 | Remove credits from athlete              | Yes (new credit record) |
 | Cancel reservation on behalf of user     | Yes (`manage_classes`). Deletes the signup and returns the credit, including after the cutoff. |
+| Reserve for another athlete              | Yes (`manage_classes`). Real signup, including a future date. Cutoff, a full class, and eligibility do not reject it (L61). |
 | Restore credit after late cancel         | The staff cancel returns it. Add credits still changes a balance while the signup stays. |
-| Override reservation cutoff or eligibility | **No** — later (L12) |
+| Override reservation cutoff or eligibility | **No** — later (L12). The staff reserve above does not apply those checks. A separate override is still later. |
 | Optional note/reason on actions          | **No** — later (L41)    |
 | Audit log                                | **No** — later (L40)    |
 | Notify user on a credit change           | **Yes**                 |
@@ -576,7 +578,7 @@ An athlete is an **active member** if they have purchased a package for the curr
 - **Classes attended** for the quarter on screen
 - **Classes remaining** — unused balance of grants whose window overlaps that quarter
 - **Reserved** vs remaining, the same quarter balance as the Schedule chip, with the quarter name left off
-- **Progress visualization** — semicircle meter (remaining vs total purchased for the quarter on screen). If a spendable unlimited grant covers that quarter, show **Unlimited** instead of a fraction. If no finite or unlimited grant covers it, hide the meter and show **No classes this quarter** (attended still shows).
+- **Progress visualization** — semicircle meter (remaining vs total purchased for the quarter on screen). The arc is green when the quarter is unlimited or at least two thirds of those credits remain, yellow from one third up to that, and red below that. If a spendable unlimited grant covers that quarter, show **Unlimited** instead of a fraction. If no finite or unlimited grant covers it, hide the meter and show **No classes this quarter** (attended still shows).
 - **Expiration timing** — `N expire [date]` for the soonest-expiring remaining credits in that quarter, or `through [date]` when the visible balance is unlimited
 
 
@@ -709,7 +711,7 @@ Email, SMS, class reminders, package-expiration alerts, message retention, and a
 | Permission               | Purpose                                                                   | MVP                       |
 | ------------------------ | ------------------------------------------------------------------------- | ------------------------- |
 | `reserve_classes`        | Access new Schedule/reservation experience                                | Yes                       |
-| `manage_classes`         | Create/edit/cancel/delete classes; cancel reservations on behalf of users; create/edit class packages | Yes                       |
+| `manage_classes`         | Create/edit/cancel/delete classes; reserve or cancel for another athlete; create/edit class packages | Yes                       |
 | `manage_credits`         | Manually add/remove athlete credits (as new records)                      | Yes                       |
 | `manage_attendance`      | Check-in interface                                                        | Yes                       |
 | `view_class_roster`      | See attendee names/photos on the attendees screen                         | Yes                       |
