@@ -4,6 +4,7 @@ const {
   memberScheduleRange,
   classStartInstant,
   presentMemberSchedule,
+  creditShortfallReason,
   attendanceMark,
   signupCounts,
 } = require('../lib/memberSchedule');
@@ -45,6 +46,38 @@ describe('classStartInstant', () => {
   it('reads the wall clock as America/New_York, including daylight time', () => {
     expect(classStartInstant('2026-01-15', '16:00:00').toISOString()).toBe('2026-01-15T21:00:00.000Z');
     expect(classStartInstant('2026-07-15', '16:00:00').toISOString()).toBe('2026-07-15T20:00:00.000Z');
+  });
+});
+
+describe('creditShortfallReason', () => {
+  const afterCutoff = new Date('2026-07-19T22:00:00.000Z');
+
+  it('names the credit problem after the cutoff and on a hidden class', () => {
+    const hidden = session({ visible: false });
+    const closed = presentMemberSchedule({
+      now: afterCutoff,
+      grants: [],
+      sessions: [session()],
+    });
+    expect(closed.sessions[0].blockReason).toBe('Reservations closed 24 hours before start');
+    expect(creditShortfallReason(hidden, [], afterCutoff, [])).toBe('Register to reserve');
+    expect(creditShortfallReason(
+      session({ visible: false, occursOn: '2026-10-25' }),
+      [grant({ startsAt: new Date('2026-11-01T04:00:00.000Z') })],
+      afterCutoff,
+      []
+    )).toBe('Credits start Nov 1');
+    expect(creditShortfallReason(
+      hidden,
+      [grant({ expiresAt: new Date('2026-07-20T04:00:00.000Z') })],
+      afterCutoff,
+      []
+    )).toBe('Credits expire before this class');
+  });
+
+  it('says nothing when the class is free or a grant covers it', () => {
+    expect(creditShortfallReason(session({ creditCost: 0 }), [], afterCutoff, [])).toBeNull();
+    expect(creditShortfallReason(session(), [grant()], afterCutoff, [])).toBeNull();
   });
 });
 
