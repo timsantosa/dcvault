@@ -1,4 +1,5 @@
 const { isAthleteProfileActive } = require('./rankingUtils');
+const { hasPermission } = require('../lib/permissions');
 const { Op } = require('sequelize');
 
 /**
@@ -144,7 +145,7 @@ async function syncActiveAthleteParticipants(conversationId, db) {
  * @returns {boolean} - Whether user can send announcements
  */
 function canSendAnnouncements(user) {
-  return user.permissions && user.permissions.includes('can_send_announcements');
+  return hasPermission(user, 'can_send_announcements');
 }
 
 /**

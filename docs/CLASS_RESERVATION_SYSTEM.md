@@ -3,7 +3,7 @@
 **Version:** 1.3 (credit inventory design)  
 **Status:** Pre-engineering  
 **Scope:** Product and UX requirements only (no implementation specifics)  
-**Last updated:** 2026-12-06  
+**Last updated:** 2026-12-13  
 **Client walkthrough:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md) — MVP screen wireframes and flows (members, coaches, admin)  
 **Credit inventory:** [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md) — schema and spending rules (Task 2.1)  
 **Beta checklist:** [CLASS_RESERVATION_BETA_CHECKLIST.md](./CLASS_RESERVATION_BETA_CHECKLIST.md) — manual dark-launch pass (Task 13.1)  
@@ -568,7 +568,7 @@ An athlete is an **active member** if they have purchased a package for the curr
 - Those four names are the seed, not a fixed set. Staff with `manage_classes` add groups and rename labels at More → Administrator → Classes → Training groups (task 8.3). A new group’s key is made from its label when it is created and never changes. Groups are not deleted. `edit_training_group` only assigns groups on an athlete’s Edit Profile.
 - **Not editable by the athlete/user themselves.**
 - Shown and edited on the existing **Edit Profile** screen (not a standalone “Edit Training Group” flow). The field is only writable for users with a dedicated permission (e.g. `edit_training_group` — may or may not be assigned to coach role).
-- If unset, eligibility counts the athlete as **Open / All Ages** (catalog key `allages`). That group is not saved on the profile, and the profile still shows no groups. A purchase is not read. If the catalog has no `allages` row, an athlete with no groups is not eligible for a class that lists groups.
+- If a profile still has no groups, eligibility counts the athlete as **Open / All Ages** (catalog key `allages`). That fallback is not saved. A new profile is saved with Open / All Ages when that catalog row exists. A catalog purchase adds training groups by its package group: Fly Kids adds Fly Kids and Open / All Ages, and every other group adds Open / All Ages. The mapping is hard-coded in `server/lib/purchaseTrainingGroups.js`. Those groups are added when a profile is already linked to that athlete, when a profile is created or linked to that athlete, and when a profile is auto-linked to the matching athlete. Groups already on the profile stay. A later edit can clear a group, including Open / All Ages, and it is not added again. Existing profiles are not backfilled. A purchase is not read at eligibility time. If the catalog has no `allages` row, an athlete with no groups is not eligible for a class that lists groups.
 
 
 
@@ -803,11 +803,15 @@ Every requirement after the dark launch is in [CLASS_RESERVATION_LATER_PHASES.md
 These are intentionally unresolved — capture decisions as they come up during design/build:
 
 1. **Roster privacy** — confirmed OK for all members for now; revisit if gym culture changes.
-2. **Training group fallback** — eligibility treats an unset profile as Open / All Ages (task 7.3, 2026-11-17), so Elite and other group classes stay closed. Still open: whether to derive a saved group from a purchase or require an admin to set one.
+2. **Training group fallback** — resolved 2026-12-13. See below.
 3. **Success metrics** — define before full release (e.g., beta reservation volume, support tickets, Zen Planner manual entry reduction).
 4. **Launch communication** — member messaging when switching off Zen Planner.
 5. **Walk-in overdraft (parked, not decided)** — L16 in the later-phases doc. Staff check someone in with **negative credits**, recovered automatically the next time they buy a package. Do not design a debt ledger until this is explicitly chosen.
 6. **Automatic discount eligibility** — how military / other non-time-based discounts are verified; whether automatic discounts stack with remaining manual codes. Early-bird window itself is decided: configurable duration.
+
+### Resolved (2026-12-13)
+
+- **Training group fallback (§16 item 2)** — A catalog purchase adds training groups by its package group: Fly Kids adds Fly Kids and Open / All Ages, and every other group adds Open / All Ages. The mapping is hard-coded in `server/lib/purchaseTrainingGroups.js`. Those groups are added to the profile at checkout when a profile is already linked, when a profile is created or linked to that athlete, and when a profile is auto-linked to the matching athlete. Creating a profile also saves Open / All Ages when that catalog row exists. A profile that still has no groups, including ones created earlier, still counts as Open / All Ages for eligibility only, and that fallback is not saved. Groups already on the profile are not removed. A member only receives purchase groups from an athlete on their own account.
 
 ### Resolved (2026-09-27)
 

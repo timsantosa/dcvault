@@ -13,6 +13,7 @@ const {
   lastInclusiveDay,
 } = require('./creditInventory');
 const { day } = require('./dates');
+const { hasPermission } = require('./permissions');
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const PERIOD_COUNT = 9;
@@ -105,11 +106,10 @@ function presentUpcomingClasses(input) {
 }
 
 function canViewClassHistory(input) {
-  const permissions = Array.isArray(input.permissions) ? input.permissions : [];
-  if (permissions.includes('manage_credits')) {
+  if (hasPermission(input, 'manage_credits')) {
     return true;
   }
-  return input.ownsProfile === true && permissions.includes('reserve_classes');
+  return input.ownsProfile === true && hasPermission(input, 'reserve_classes');
 }
 
 // Current quarter, then the eight before it. from/to are inclusive calendar days.

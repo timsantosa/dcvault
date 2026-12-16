@@ -11,12 +11,14 @@ const {
   cloneProfilesForRanking,
   filterPersonalRecordsForRanking,
 } = require('../utils/rankingUtils');
-const { athleteProfileBelongsToUser } = require('../middlewares/mobileAuthMiddleware');
+const { hasPermission, ownsAthleteProfileOrHasPermission } = require('../lib/permissions');
 const NotificationUtils = require('../utils/notificationUtils');
 const {
-  readTrainingGroupIds,
   trainingGroupsByProfileId,
+  addGroupsForLinkedAthlete,
+  shouldAddDerivedGroups,
 } = require('../lib/athleteTrainingGroups');
+const { parseId, readIdList } = require('../lib/ids');
 
 function parseWorldAthleticsNumberForWrite(raw) {
   if (raw === undefined) {
@@ -92,9 +94,7 @@ async function trainingGroupWrite(db, user, profileData) {
   if (!profileData || profileData.trainingGroupIds === undefined) {
     return { write: false };
   }
-  const permissions = user && user.permissions;
-  const allowed = Array.isArray(permissions) && permissions.includes('edit_training_group');
-  if (!allowed) {
+  if (!hasPermission(user, 'edit_training_group')) {
     return { write: false };
   }
   const requested = profileData.trainingGroupIds;
@@ -115,7 +115,7 @@ async function trainingGroupWrite(db, user, profileData) {
       knownIds = rows.map((row) => Number(row.id));
     }
   }
-  const parsed = readTrainingGroupIds(requested, knownIds);
+  const parsed = readIdList(requested, 'training group', knownIds);
   if (!parsed.ok) {
     return { error: parsed.message };
   }
@@ -206,7 +206,7 @@ async function createProfile(req, res, db) {
       vaultAssociationId: newProfileData.vaultAssociationId ?? null,
     }
 
-    if (userSendingRequest.permissions?.includes('manage_active_profiles')) {
+    if (hasPermission(userSendingRequest, 'manage_active_profiles')) {
       athleteProfileData.alwaysActiveOverride = newProfileData.alwaysActiveOverride;
     }
 
@@ -227,6 +227,16 @@ async function createProfile(req, res, db) {
       const created = await db.tables.AthleteProfiles.create(athleteProfileData, { transaction: transaction });
       if (groupWrite.write) {
         await replaceProfileTrainingGroups(db, created.id, groupWrite.ids, transaction);
+      }
+      if (shouldAddDerivedGroups({ groupsWritten: groupWrite.write, isCreate: true })) {
+        await addGroupsForLinkedAthlete(db, {
+          profileId: created.id,
+          athleteId: created.athleteId,
+          profileUserId: created.userId,
+          isNew: true,
+          canEditOthers: hasPermission(userSendingRequest, 'edit_others_profiles'),
+          transaction: transaction,
+        });
       }
       return created;
     });
@@ -304,11 +314,11 @@ async function updateProfile(req, res, db) {
       vaultAssociationId: newProfileData.vaultAssociationId ?? null,
     }
 
-    if (userSendingRequest.permissions?.includes('manage_active_profiles')) {
+    if (hasPermission(userSendingRequest, 'manage_active_profiles')) {
       athleteProfileData.alwaysActiveOverride = newProfileData.alwaysActiveOverride;
     }
 
-    if (userSendingRequest.permissions?.includes('edit_others_profiles')) {
+    if (hasPermission(userSendingRequest, 'edit_others_profiles')) {
       athleteProfileData.userId = newUserId;
     }
 
@@ -325,11 +335,24 @@ async function updateProfile(req, res, db) {
       return res.status(400).json({ ok: false, message: groupWrite.error });
     }
 
+    const previousAthleteId = parseId(existingProfile.athleteId);
+    const nextAthleteId = parseId(newProfileData.associatedAthleteId);
+    const athleteLinkChanged = nextAthleteId != null && nextAthleteId !== previousAthleteId;
+
     // Update existing profile
     await db.tables.schema.transaction(async (transaction) => {
       await existingProfile.update(athleteProfileData, { transaction: transaction });
       if (groupWrite.write) {
         await replaceProfileTrainingGroups(db, existingProfile.id, groupWrite.ids, transaction);
+      }
+      if (shouldAddDerivedGroups({ groupsWritten: groupWrite.write, athleteLinkChanged: athleteLinkChanged })) {
+        await addGroupsForLinkedAthlete(db, {
+          profileId: existingProfile.id,
+          athleteId: nextAthleteId,
+          profileUserId: existingProfile.userId,
+          canEditOthers: hasPermission(userSendingRequest, 'edit_others_profiles'),
+          transaction: transaction,
+        });
       }
     });
 
@@ -361,7 +384,7 @@ const getProfile = async (req, res, db) => {
       'gender', 'alwaysActiveOverride', 'userId',
       'athleteId', 'vaultAssociationId',
       'worldAthleticsNumber'];
-    const userHasFullAccess = athleteProfileBelongsToUser(athleteProfileId, user) || user.permissions?.includes('view_contact_info');
+    const userHasFullAccess = ownsAthleteProfileOrHasPermission(user, athleteProfileId, 'view_contact_info');
     if (userHasFullAccess) {
       // attributes.push('email', ) //TODO: add any restricted columns here
     }
@@ -585,10 +608,7 @@ const getProfiles = async (req, res, db) => {
       return res.status(400).json({ ok: false, message: walkInSearch.message });
     }
     if (walkInSearch.active) {
-      const permissions = req.user && req.user.permissions;
-      const canCheckIn = Array.isArray(permissions) && permissions.includes('manage_attendance');
-      const canReserve = Array.isArray(permissions) && permissions.includes('manage_classes');
-      if (!canCheckIn && !canReserve) {
+      if (!hasPermission(req.user, 'manage_attendance', 'manage_classes')) {
         return res.status(403).json({ ok: false, message: 'Forbidden: Insufficient permissions' });
       }
     }
@@ -1082,10 +1102,13 @@ async function autoAssignAthleteId(profile, db) {
     const availableAthlete = matchingAthletes.find(athlete => !usedIds.has(athlete.id));
 
     if (availableAthlete) {
-      // Update the profile with the athleteId
       await profile.update({ athleteId: availableAthlete.id });
+      await addGroupsForLinkedAthlete(db, {
+        profileId: profile.id,
+        athleteId: availableAthlete.id,
+        profileUserId: profile.userId,
+      });
       console.log(`Auto-assigned athleteId ${availableAthlete.id} to profile ${profile.id}`);
-      // Reload to get updated data
       await profile.reload();
     }
 

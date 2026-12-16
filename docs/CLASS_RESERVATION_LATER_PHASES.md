@@ -444,11 +444,11 @@ Shipped 2026-12-01. The admin membership cell shows the current package name and
 ### L62. Groups from registration
 
 **Phase:** Phase 2  
-**Ready:** Named only
+**Ready:** Shipped
 
-A Fly Kids or All Ages purchase should let that athlete reserve without an admin setting groups by hand. Today an empty profile counts as Open / All Ages for eligibility and nothing is saved, so a Fly Kids class stays closed. That fallback is still the open question in the PRD (§16 item 2).
+A catalog purchase adds training groups by its package group: Fly Kids adds Fly Kids and Open / All Ages, and every other group adds Open / All Ages. The mapping is hard-coded in `server/lib/purchaseTrainingGroups.js`. Those groups are added to the athlete’s profile when a profile is already linked, when a profile is created or linked to that athlete, and when a profile is auto-linked to the matching athlete. Creating a profile also saves Open / All Ages. A profile that still has no groups counts as Open / All Ages for eligibility, and that fallback is not saved. Groups already on the profile stay. A member only receives purchase groups from an athlete on their own account.
 
-**Ask once before planning.** Whether `classPackages` gets an optional training group, and whether an empty profile should take groups from the latest purchase or a later credit grant on the associated athlete. Do not invent the write path.
+Shipped 2026-12-13. Packages have no training group setting. Purchases from the old hard-coded registration form add no groups.
 
 ### L27. History export
 

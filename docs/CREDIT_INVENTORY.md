@@ -43,7 +43,7 @@ Timestamps: Sequelize `createdAt` / `updatedAt`.
 Rules:
 
 - `creditCount` null means unlimited. A number must be 1 or more. The package editor writes null only when Unlimited is explicitly chosen. A blank count without that choice is a validation error, so a half-finished form cannot become an unlimited product.
-- `audience` does not set `AthleteProfile.trainingGroup` and does not limit which classes a credit can book. Eligibility stays on the athlete’s training group. Facility on the purchase does not limit where a credit can be used.
+- `audience` does not limit which classes a credit can book. Eligibility stays on the athlete’s training groups. A catalog purchase adds training groups by audience (see `server/lib/purchaseTrainingGroups.js`). Facility on the purchase does not limit where a credit can be used.
 - The package editor lists sections in a fixed order: `fly-kids`, `adult`, `allages`, then any other audience key alphabetically. Reorder within a section rewrites `sortOrder` to 1..n. A new package, or one whose audience changes, is appended at the end of that section. Staff do not reorder the sections themselves.
 
 ### One-time seed

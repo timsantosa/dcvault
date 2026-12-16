@@ -3,6 +3,7 @@
 const { grantBalance, allocateForReservation, seasonOf, resolveSeasonWindow } = require('./creditInventory');
 const { eligibilityReason } = require('./eligibility');
 const { day } = require('./dates');
+const { hasPermission } = require('./permissions');
 
 // Check-in rules. Callers load rows and write them. Dates on a class are
 // YYYY-MM-DD in America/New_York. Marking present does not move a credit.
@@ -289,9 +290,8 @@ function wholeCost(value) {
 // can read a class members can see. A hidden class they cannot see is 404.
 // Anyone else is 403.
 function canReadCheckInList(input) {
-  const permissions = Array.isArray(input.permissions) ? input.permissions : [];
   const hidden = isOff(input.visible);
-  const has = (key) => permissions.includes(key);
+  const has = (key) => hasPermission(input, key);
   if (has('manage_attendance')) {
     return { ok: true };
   }

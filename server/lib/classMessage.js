@@ -1,5 +1,8 @@
 'use strict';
 
+const { parseId } = require('./ids');
+const { hasPermission } = require('./permissions');
+
 // Message all for one class date. Callers load the signups and the current
 // participants, then post through the existing message send. Walk-ins stay
 // on the roster. Email, SMS, and deletion are not done here.
@@ -9,9 +12,8 @@ const NAME_LIMIT = 255;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // manage_classes or manage_attendance. manage_conversations is not enough.
-function canMessageClass(permissions) {
-  const list = Array.isArray(permissions) ? permissions : [];
-  return list.includes('manage_classes') || list.includes('manage_attendance');
+function canMessageClass(user) {
+  return hasPermission(user, 'manage_classes', 'manage_attendance');
 }
 
 // Body -> { ok, seriesId, occursOn, message, senderId }. The caller checks
@@ -72,7 +74,7 @@ function classMessagePlan(input) {
   }
   const current = {};
   (source.participants || []).forEach((row) => {
-    const id = profileId(row && row.athleteProfileId);
+    const id = parseId(row && row.athleteProfileId);
     if (id == null) {
       return;
     }
@@ -142,7 +144,7 @@ function rosterIds(signups) {
   const seen = {};
   const ids = [];
   (signups || []).forEach((row) => {
-    const id = profileId(row && row.athleteProfileId);
+    const id = parseId(row && row.athleteProfileId);
     if (id == null || seen[id]) {
       return;
     }
@@ -150,14 +152,6 @@ function rosterIds(signups) {
     ids.push(id);
   });
   return ids;
-}
-
-function profileId(value) {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id < 1) {
-    return null;
-  }
-  return id;
 }
 
 function text(value) {

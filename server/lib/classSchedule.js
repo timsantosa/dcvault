@@ -1,5 +1,7 @@
 'use strict';
 
+const { readIdList } = require('./ids');
+
 // Class series expansion and edit preparation. Pure functions only: callers load
 // series, slots, and occurrence rows and persist whatever they change. Pass
 // dates in; nothing here reads the clock or the database.
@@ -1432,30 +1434,6 @@ function readSlots(value) {
   }
   slots.sort((a, b) => a.weekday - b.weekday);
   return { ok: true, slots: slots };
-}
-
-function readIdList(value, label, knownIds) {
-  if (!Array.isArray(value)) {
-    return fail(label + ' ids must be a list');
-  }
-  const ids = [];
-  const seen = {};
-  for (let i = 0; i < value.length; i += 1) {
-    if (!isWholeNumber(value[i]) || Number(value[i]) < 1) {
-      return fail(label + ' ids must be a list');
-    }
-    const id = Number(value[i]);
-    if (seen[id]) {
-      return fail('Duplicate ' + label + '.');
-    }
-    seen[id] = true;
-    if (knownIds.indexOf(id) === -1) {
-      return fail('Unknown ' + label + '.');
-    }
-    ids.push(id);
-  }
-  ids.sort((a, b) => a - b);
-  return { ok: true, ids: ids };
 }
 
 const ADDRESS_KEYS = ['line1', 'line2', 'city', 'state', 'zip', 'country'];

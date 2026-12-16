@@ -14,6 +14,7 @@ const { loadClassGraph } = require('./classesController');
 const { lockedSession, takeCredits } = require('./reservationsController');
 const { trainingGroupsByProfileId, loadEligibilityInput } = require('../../lib/athleteTrainingGroups');
 const { eligibilityReason } = require('../../lib/eligibility');
+const { callerId } = require('../../lib/ids');
 
 async function listCheckIn(req, res, db) {
   try {
@@ -419,17 +420,6 @@ function coded(status, message) {
   const error = new Error(message);
   error.status = status;
   return error;
-}
-
-function callerId(req) {
-  const id = req.user && req.user.id;
-  if (typeof id === 'number' && Number.isInteger(id) && id > 0) {
-    return id;
-  }
-  if (typeof id === 'string' && /^\d+$/.test(id)) {
-    return Number(id);
-  }
-  return null;
 }
 
 function sendError(res, error, label) {

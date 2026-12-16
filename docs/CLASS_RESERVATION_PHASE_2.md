@@ -1,7 +1,7 @@
 # Class Reservation — Phase 2 tasks
 
 **Status:** Ready to build, in the order below.  
-**Last updated:** 2026-12-06  
+**Last updated:** 2026-12-13  
 **Product rules:** [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) — the L item is the rule. If this file and that item disagree, that item wins, then fix this file.  
 **Dark launch:** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md) — §18 is complete. Do not reopen it.  
 **Screens:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
@@ -35,13 +35,13 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 14 | [L59](#l59--progress-meter-color) | Rules written | The meter is green, yellow, or red by how many credits remain |
 | 15 | [L60](#l60--red-date-headers) | Rules written | Day headers use the theme tint and accented text |
 | 16 | [L61](#l61--coach-reserves-for-another-athlete) | Rules written, ask first | Staff add a real reservation for another athlete |
-| 17 | [L62](#l62--groups-from-registration) | Named only, ask first | A purchase can assign the groups needed to reserve |
+| 17 | [L62](#l62--groups-from-registration) | Shipped | A purchase can assign the groups needed to reserve |
 | 18 | [L31](#l31--reservation-canceled-by-staff) | Rules written | Staff cancel posts one Notifications message |
 | 19 | [L30](#l30--notify-coaches-on-reserve) | Rules written, one question | Coaches are told when the flag is on |
 | 20 | [L28](#l28--message-a-coach-on-the-class) | Rules written | Member picks a coach and opens a normal conversation |
 | 21 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
 
-L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, and L60 are done. L61 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
+L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, and L62 are done. L31 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
 
 ---
 
@@ -212,11 +212,12 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, and L60 are
 
 ### L62 — Groups from registration
 
-- [ ] **L62 — Groups from registration**
+- [x] **L62 — Groups from registration**
   - Rule: [L62](./CLASS_RESERVATION_LATER_PHASES.md#l62-groups-from-registration). Credits: [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md). The open question is PRD §16 item 2.
   - A Fly Kids or All Ages purchase should let that athlete reserve without an admin setting groups. An empty profile still counts as Open / All Ages for eligibility, and nothing is saved, so a Fly Kids class stays closed.
   - **Ask once before planning.** Whether `classPackages` gets an optional training group, and whether an empty profile should take groups from the latest purchase or a later credit grant on the associated athlete. Do not invent the write path.
   - Out of scope: the next task.
+  - *Completion notes:* 2026-12-13. A catalog purchase adds training groups by its package group: Fly Kids adds Fly Kids and Open / All Ages, and every other group adds Open / All Ages. The mapping is hard-coded in `server/lib/purchaseTrainingGroups.js`. Those groups are added when a profile is already linked, when a profile is created or linked to that athlete, and when a profile is auto-linked to the matching athlete. Creating a profile also saves Open / All Ages. A profile that still has no groups keeps the unsaved fallback. Existing groups are not removed. A member only receives purchase groups from an athlete on their own account. The next task is L31.
 
 ### L31 — Reservation canceled by staff
 

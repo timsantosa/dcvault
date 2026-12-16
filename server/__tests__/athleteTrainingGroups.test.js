@@ -1,20 +1,36 @@
 'use strict';
 
-const { readTrainingGroupIds } = require('../lib/athleteTrainingGroups');
+const {
+  mayCopyPurchaseGroups,
+  shouldAddDerivedGroups,
+} = require('../lib/athleteTrainingGroups');
 
-describe('readTrainingGroupIds', () => {
-  const known = [1, 2, 4];
-
-  it('accepts known ids, including an empty list, and sorts them', () => {
-    expect(readTrainingGroupIds([], known)).toEqual({ ok: true, ids: [] });
-    expect(readTrainingGroupIds([4, 1], known)).toEqual({ ok: true, ids: [1, 4] });
-    expect(readTrainingGroupIds(['2'], known)).toEqual({ ok: true, ids: [2] });
+describe('mayCopyPurchaseGroups', () => {
+  it('allows an athlete on the same account', () => {
+    expect(mayCopyPurchaseGroups(4, '4')).toBe(true);
   });
 
-  it('rejects a non-list, a duplicate, and an unknown id', () => {
-    expect(readTrainingGroupIds(null, known).message).toBe('training group ids must be a list');
-    expect(readTrainingGroupIds(['nope'], known).message).toBe('training group ids must be a list');
-    expect(readTrainingGroupIds([1, 1], known).message).toBe('Duplicate training group.');
-    expect(readTrainingGroupIds([3], known).message).toBe('Unknown training group.');
+  it('refuses a different account and a missing user', () => {
+    expect(mayCopyPurchaseGroups(4, 9)).toBe(false);
+    expect(mayCopyPurchaseGroups(null, 4)).toBe(false);
+    expect(mayCopyPurchaseGroups(4, null)).toBe(false);
+    expect(mayCopyPurchaseGroups(null, null)).toBe(false);
+  });
+});
+
+describe('shouldAddDerivedGroups', () => {
+  it('adds on create and when the linked athlete changes', () => {
+    expect(shouldAddDerivedGroups({ isCreate: true })).toBe(true);
+    expect(shouldAddDerivedGroups({ athleteLinkChanged: true })).toBe(true);
+  });
+
+  it('keeps an explicit group list as sent', () => {
+    expect(shouldAddDerivedGroups({ groupsWritten: true, isCreate: true })).toBe(false);
+    expect(shouldAddDerivedGroups({ groupsWritten: true, athleteLinkChanged: true })).toBe(false);
+  });
+
+  it('does nothing on an update that leaves the link alone', () => {
+    expect(shouldAddDerivedGroups({})).toBe(false);
+    expect(shouldAddDerivedGroups()).toBe(false);
   });
 });

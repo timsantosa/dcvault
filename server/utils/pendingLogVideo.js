@@ -1,4 +1,5 @@
 const { destroyJumpDrillCloudinaryAssetIfOwned } = require('../lib/cloudinaryMedia');
+const { hasPermission, ownsAthleteProfileOrHasPermission } = require('../lib/permissions');
 
 function normalizeStoredVideoLink(v) {
   if (v === null || v === undefined || v === '') return null;
@@ -7,18 +8,11 @@ function normalizeStoredVideoLink(v) {
 }
 
 function userCanVerifyLogVideoMedia(user) {
-  return !!user?.permissions?.includes('verify_images');
+  return hasPermission(user, 'verify_images');
 }
 
 function viewerCanSeePendingLogVideo(user, athleteProfileIdBeingViewed) {
-  if (!user) return false;
-  if (user.permissions?.includes('verify_images')) return true;
-  const pid = parseInt(athleteProfileIdBeingViewed, 10);
-  if (Number.isNaN(pid)) return false;
-  if (user.athleteProfileIds && Array.isArray(user.athleteProfileIds)) {
-    return user.athleteProfileIds.includes(pid) || user.athleteProfileIds.includes(String(pid));
-  }
-  return false;
+  return ownsAthleteProfileOrHasPermission(user, athleteProfileIdBeingViewed, 'verify_images');
 }
 
 async function destroyRowsAndCloudinary(rows, { transaction } = {}) {

@@ -2,6 +2,8 @@
 
 const { allocateForReservation } = require('../../lib/creditInventory');
 const { creditShortfallReason, classStartInstant } = require('../../lib/memberSchedule');
+const { callerId } = require('../../lib/ids');
+const { hasPermission } = require('../../lib/permissions');
 const {
   decideReserve,
   decideStaffReserve,
@@ -171,8 +173,7 @@ async function cancelReservation(req, res, db) {
     if (!userId) {
       return res.status(401).json({ ok: false, message: 'Unauthorized' });
     }
-    const permissions = req.user && req.user.permissions;
-    const staff = Array.isArray(permissions) && permissions.includes('manage_classes');
+    const staff = hasPermission(req.user, 'manage_classes');
     const where = { id: parsed.athleteProfileId };
     if (!staff) {
       where.userId = userId;
@@ -335,18 +336,6 @@ function coded(status, message) {
   const error = new Error(message);
   error.status = status;
   return error;
-}
-
-// Signed-in user id, or null.
-function callerId(req) {
-  const id = req.user && req.user.id;
-  if (typeof id === 'number' && Number.isInteger(id) && id > 0) {
-    return id;
-  }
-  if (typeof id === 'string' && /^\d+$/.test(id)) {
-    return Number(id);
-  }
-  return null;
 }
 
 // Coded errors keep their status. Anything else is a 500.

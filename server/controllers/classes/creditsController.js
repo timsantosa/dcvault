@@ -7,9 +7,10 @@ const {
   staffPeriods,
 } = require('../../lib/creditInventory');
 const { creditNotice } = require('../../lib/creditNotices');
-const { athleteProfileBelongsToUser } = require('../../middlewares/mobileAuthMiddleware');
+const { ownsAthleteProfile } = require('../../lib/permissions');
 const { postAthleteNotice } = require('../../utils/messagesUtils');
 const { classStartsFor, isPaused } = require('./memberScheduleController');
+const { callerId } = require('../../lib/ids');
 
 async function listStaffCredits(req, res, db) {
   try {
@@ -229,10 +230,7 @@ function toAllocation(row) {
 // The staff member's own profile, the same check a class notice uses.
 function readSender(req) {
   const senderId = parseInt(req.body && req.body.senderAthleteProfileId, 10);
-  const user = req.user || {};
-  const owns = athleteProfileBelongsToUser(senderId, user)
-    || athleteProfileBelongsToUser(String(senderId), user);
-  if (!Number.isInteger(senderId) || senderId < 1 || !owns) {
+  if (!ownsAthleteProfile(req.user, senderId)) {
     return { ok: false, message: 'senderAthleteProfileId is required' };
   }
   return { ok: true, senderId: senderId };
@@ -256,17 +254,6 @@ async function sendCreditNotice(db, athleteProfileId, senderId, fields) {
     console.error('Error sending credit notice:', error);
     return 0;
   }
-}
-
-function callerId(req) {
-  const id = req.user && req.user.id;
-  if (typeof id === 'number' && Number.isInteger(id) && id > 0) {
-    return id;
-  }
-  if (typeof id === 'string' && /^\d+$/.test(id)) {
-    return Number(id);
-  }
-  return null;
 }
 
 function coded(status, message) {

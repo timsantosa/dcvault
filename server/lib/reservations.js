@@ -7,6 +7,7 @@ const { expandClassOccurrences } = require('./classSchedule');
 const { day } = require('./dates');
 const { allocateForReservation } = require('./creditInventory');
 const { eligibilityReason } = require('./eligibility');
+const { hasPermission } = require('./permissions');
 
 const NOTE_LIMIT = 500;
 
@@ -82,11 +83,10 @@ function decideStaffReserve(input) {
 // { ok:true, overrideCutoff } or { ok:false, status, message }. A profile
 // that is not theirs is a 404 from the caller, before this runs.
 function cancelAccess(input) {
-  const permissions = Array.isArray(input.permissions) ? input.permissions : [];
-  if (permissions.includes('manage_classes')) {
+  if (hasPermission(input, 'manage_classes')) {
     return { ok: true, overrideCutoff: true };
   }
-  if (input.ownsProfile === true && permissions.includes('reserve_classes')) {
+  if (input.ownsProfile === true && hasPermission(input, 'reserve_classes')) {
     return { ok: true, overrideCutoff: false };
   }
   return reject(403, 'Forbidden: Insufficient permissions');

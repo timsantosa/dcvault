@@ -6,6 +6,8 @@ const { day } = require('../../lib/dates');
 const { memberScheduleRange, presentMemberSchedule, classStartInstant, signupCounts } = require('../../lib/memberSchedule');
 const { loadExpandedSessions, loadClassGraph } = require('./classesController');
 const { loadEligibilityInput } = require('../../lib/athleteTrainingGroups');
+const { callerId } = require('../../lib/ids');
+const { hasPermission } = require('../../lib/permissions');
 
 async function getMemberSchedule(req, res, db) {
   try {
@@ -64,7 +66,6 @@ async function getMemberSchedule(req, res, db) {
       allocationsByReservation[row.reservationId].push(row);
     });
     const eligibility = await loadEligibilityInput(db, profile);
-    const permissions = req.user && req.user.permissions;
     const presented = presentMemberSchedule({
       athlete: eligibility.athlete,
       trainingGroups: eligibility.trainingGroups,
@@ -80,7 +81,7 @@ async function getMemberSchedule(req, res, db) {
       from: from,
       to: to,
       now: now,
-      includeHidden: Array.isArray(permissions) && permissions.includes('manage_classes'),
+      includeHidden: hasPermission(req.user, 'manage_classes'),
     });
 
     res.json({
@@ -177,18 +178,6 @@ function athleteName(profile) {
     return 'Athlete';
   }
   return parts.join(' ');
-}
-
-// Signed-in user id, or null.
-function callerId(req) {
-  const id = req.user && req.user.id;
-  if (typeof id === 'number' && Number.isInteger(id) && id > 0) {
-    return id;
-  }
-  if (typeof id === 'string' && /^\d+$/.test(id)) {
-    return Number(id);
-  }
-  return null;
 }
 
 module.exports = {

@@ -15,8 +15,9 @@ const { classNotice, pairsForNotice, readNoticeRequest } = require('../../lib/cl
 const { day, clock, timestamp } = require('../../lib/dates');
 const { classStartInstant } = require('../../lib/memberSchedule');
 const { reservationEffects, reallocatePaused, sessionOnDate } = require('../../lib/reservations');
-const { athleteProfileBelongsToUser } = require('../../middlewares/mobileAuthMiddleware');
+const { ownsAthleteProfile } = require('../../lib/permissions');
 const { postAthleteNotice } = require('../../utils/messagesUtils');
+const { callerId, parseId } = require('../../lib/ids');
 
 async function listClasses(req, res, db) {
   try {
@@ -153,10 +154,7 @@ async function writeClass(req, res, db, prepareFor, sendNotices) {
     return;
   }
   const telling = sendNotices && prepared.value.notifyRequested === true;
-  const noticeRequest = readNoticeRequest(req.body, telling, (senderId) => (
-    athleteProfileBelongsToUser(senderId, req.user || {})
-    || athleteProfileBelongsToUser(String(senderId), req.user || {})
-  ));
+  const noticeRequest = readNoticeRequest(req.body, telling, (senderId) => ownsAthleteProfile(req.user, senderId));
   if (!noticeRequest.ok) {
     res.status(400).json({ ok: false, message: noticeRequest.message });
     return;
@@ -202,7 +200,7 @@ async function writeClass(req, res, db, prepareFor, sendNotices) {
 
 // Load a non-deleted series, or send 400/404 and return null.
 async function findLiveSeries(req, res, db) {
-  const id = parseRouteId(req.params.id);
+  const id = parseId(req.params.id);
   if (!id) {
     res.status(400).json({ ok: false, message: 'Invalid class id.' });
     return null;
@@ -506,24 +504,6 @@ function listedIds(value) {
     }
   });
   return ids;
-}
-
-// Signed-in user id, or null.
-function callerId(req) {
-  const id = req.user && req.user.id;
-  if (typeof id === 'number' && Number.isInteger(id) && id > 0) {
-    return id;
-  }
-  return null;
-}
-
-// Positive integer route id, or null.
-function parseRouteId(value) {
-  const id = parseInt(value, 10);
-  if (!Number.isInteger(id) || id < 1) {
-    return null;
-  }
-  return id;
 }
 
 // Date, then start time, then series id.
