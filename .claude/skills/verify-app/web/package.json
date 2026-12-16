@@ -1,0 +1,12 @@
+{
+  "name": "verify-app-web",
+  "private": true,
+  "description": "Browser driver for the verify-app skill. Local dev only; not part of dcvault or the mobile app.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.0"
+  }
+}
