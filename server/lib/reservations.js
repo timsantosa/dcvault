@@ -76,18 +76,19 @@ function decideStaffReserve(input) {
   return Object.assign({ ok: true }, signupTerms(session));
 }
 
-// Who may cancel this signup. permissions is the caller's keys. ownsProfile
+// Who may cancel this signup. user is req.user (see lib/permissions). ownsProfile
 // is true when the target profile belongs to the caller. manage_classes skips
 // the cutoff for any profile. Otherwise the caller must own the profile and
-// have reserve_classes, and the cutoff still applies. Returns
-// { ok:true, overrideCutoff } or { ok:false, status, message }. A profile
-// that is not theirs is a 404 from the caller, before this runs.
-function cancelAccess(input) {
-  if (hasPermission(input, 'manage_classes')) {
-    return { ok: true, overrideCutoff: true };
+// have reserve_classes, and the cutoff still applies. notify is true only when
+// staff cancel a profile that is not theirs: that athlete gets one message.
+// Returns { ok:true, overrideCutoff, notify } or { ok:false, status, message }.
+// A profile that is not theirs is a 404 from the caller, before this runs.
+function cancelAccess(user, ownsProfile) {
+  if (hasPermission(user, 'manage_classes')) {
+    return { ok: true, overrideCutoff: true, notify: ownsProfile !== true };
   }
-  if (input.ownsProfile === true && hasPermission(input, 'reserve_classes')) {
-    return { ok: true, overrideCutoff: false };
+  if (ownsProfile === true && hasPermission(user, 'reserve_classes')) {
+    return { ok: true, overrideCutoff: false, notify: false };
   }
   return reject(403, 'Forbidden: Insufficient permissions');
 }

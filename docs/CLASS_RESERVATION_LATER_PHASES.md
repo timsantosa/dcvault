@@ -474,7 +474,7 @@ The member’s own Upcoming classes stays on the schedule tab. That screen can c
 
 Phase 1 already posts class cancel, time, and location changes, and credit add, remove, and end, in that athlete’s private Notifications conversation. The athlete can read it and cannot reply. Message all is a separate group for one class date, and the people on the class can reply. `notifyCoachOnReserve` is stored on the class and does not send.
 
-L29–L31 were pulled out of the phase 1 notification work. The lesson reserve, the coach flag, and the staff cancel already exist. They do not send. L28 is a different path: the member picks a coach, instead of replying in Notifications.
+L29–L31 were pulled out of the phase 1 notification work. The lesson reserve and the coach flag already exist and do not send. The staff cancel sends since L31 shipped. L28 is a different path: the member picks a coach, instead of replying in Notifications.
 
 ### L28. Message a coach on the class
 
@@ -504,7 +504,9 @@ When `notifyCoachOnReserve` is on, tell the coaches listed on that class that so
 **Phase:** Phase 2  
 **Ready:** Rules written
 
-One message in that athlete’s Notifications conversation when staff cancel their reservation. Phase 1 already deletes the signup and returns the credit, including after the cancellation cutoff, and sends nothing.
+One message in that athlete’s Notifications conversation when staff cancel their reservation. Phase 1 already deletes the signup and returns the credit, including after the cancellation cutoff.
+
+Shipped 2026-12-16. The message is `Your reservation for Open Vault on Aug 25 at 4:00 PM was canceled. 1 class was returned.` The credit sentence is left out when no held credit came back, and the message ends with View class. There is no note and no switch. A member cancel, and a staff member canceling a profile on their own account, send nothing.
 
 ### L32. Class reminders
 

@@ -233,33 +233,25 @@ describe('decideStaffReserve', () => {
 
 describe('cancelAccess', () => {
   it('lets manage_classes skip the cutoff for any profile', () => {
-    expect(cancelAccess({
-      permissions: ['manage_classes'],
-      ownsProfile: false,
-    })).toEqual({ ok: true, overrideCutoff: true });
+    expect(cancelAccess({ permissions: ['manage_classes'] }, false)).toEqual({ ok: true, overrideCutoff: true, notify: true });
   });
 
-  it('lets the owner cancel inside the cutoff', () => {
-    expect(cancelAccess({
-      permissions: ['reserve_classes'],
-      ownsProfile: true,
-    })).toEqual({ ok: true, overrideCutoff: false });
+  it('does not notify when staff cancel their own profile', () => {
+    expect(cancelAccess({ permissions: ['manage_classes', 'reserve_classes'] }, true)).toEqual({ ok: true, overrideCutoff: true, notify: false });
+  });
+
+  it('lets the owner cancel inside the cutoff, without a notice', () => {
+    expect(cancelAccess({ permissions: ['reserve_classes'] }, true)).toEqual({ ok: true, overrideCutoff: false, notify: false });
   });
 
   it('rejects an owner without reserve_classes', () => {
-    const denied = cancelAccess({
-      permissions: ['manage_attendance'],
-      ownsProfile: true,
-    });
+    const denied = cancelAccess({ permissions: ['manage_attendance'] }, true);
     expect(denied.ok).toBe(false);
     expect(denied.status).toBe(403);
   });
 
   it('rejects reserve_classes for a profile the caller does not own', () => {
-    const denied = cancelAccess({
-      permissions: ['reserve_classes'],
-      ownsProfile: false,
-    });
+    const denied = cancelAccess({ permissions: ['reserve_classes'] }, false);
     expect(denied.ok).toBe(false);
     expect(denied.status).toBe(403);
   });

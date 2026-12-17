@@ -73,7 +73,7 @@ QA accounts (password `qa-local-pass-1`, or `QA_PASSWORD` if set when seeding):
 | --- | --- | --- | --- |
 | athlete | qa-athlete@dcvault.test | Base | Athlete profile + Athletes row |
 | coach | qa-coach@dcvault.test | Base, Coach | Athlete profile |
-| admin | qa-admin@dcvault.test | Admin (isAdmin) | Athlete profile |
+| admin | qa-admin@dcvault.test | Base, Admin (isAdmin) | Athlete profile. Use it for staff flows (`manage_classes`, `manage_credits`, `manage_attendance`): coaches do not get `manage_classes` |
 | noprofile | qa-noprofile@dcvault.test | Base | No profile (onboarding paths) |
 
 Re-running the seed resets the user, password, roles, and profile. It does **not** touch purchases,

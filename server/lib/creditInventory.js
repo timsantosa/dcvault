@@ -586,6 +586,14 @@ function heldAmount(grantId, allocations) {
   }, 0);
 }
 
+// Credits these allocations still hold. A paused hold (holding false) counts 0.
+// Used for what a canceled reservation gives back.
+function heldTotal(allocations) {
+  return (allocations || []).reduce((sum, allocation) => {
+    return isHolding(allocation) ? sum + Number(allocation.amount) : sum;
+  }, 0);
+}
+
 function isHolding(allocation) {
   return allocation.holding !== false && allocation.holding !== 0;
 }
@@ -772,6 +780,7 @@ module.exports = {
   grantBalance,
   allocateForReservation,
   releaseReservation,
+  heldTotal,
   quarterSpan,
   creditChip,
   formatHistoryLine,

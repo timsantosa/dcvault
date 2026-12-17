@@ -3,7 +3,7 @@
 **Version:** 1.3 (credit inventory design)  
 **Status:** Pre-engineering  
 **Scope:** Product and UX requirements only (no implementation specifics)  
-**Last updated:** 2026-12-13  
+**Last updated:** 2026-12-16  
 **Client walkthrough:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md) — MVP screen wireframes and flows (members, coaches, admin)  
 **Credit inventory:** [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md) — schema and spending rules (Task 2.1)  
 **Beta checklist:** [CLASS_RESERVATION_BETA_CHECKLIST.md](./CLASS_RESERVATION_BETA_CHECKLIST.md) — manual dark-launch pass (Task 13.1)  
@@ -504,7 +504,7 @@ An athlete is an **active member** if they have purchased a package for the curr
 
 ### Admin on behalf of member
 
-- Staff with `manage_classes` can **cancel a member's reservation** from the attendees row. That deletes the signup and returns the credit, including after the cancellation cutoff. The member can reserve that date again. No message is sent.
+- Staff with `manage_classes` can **cancel a member's reservation** from the attendees row. That deletes the signup and returns the credit, including after the cancellation cutoff. The member can reserve that date again. That athlete gets one message in their Notifications conversation (L31), unless the profile is on the staff member's own account.
 - Staff with `manage_classes` can **reserve another athlete** from the attendees screen (**+ Reserve**), including a future date. The signup is a real reservation (`walkIn` false) and spends a credit the same way a member reserve does. The reservation cutoff, a full class, and group or age eligibility do not reject it. A canceled class, a view-only class, and someone already on that date do. A shortfall uses the walk-in add-credit step (`manage_credits`). Closing before either action does neither. A separate override with a confirmation and an audit log stays later (L12).
 
 
@@ -519,7 +519,7 @@ An athlete is an **active member** if they have purchased a package for the curr
 
 ### Notifications
 
-- Member notified when staff add, remove, or end credits (see §12). A notice when staff cancel that member’s reservation is later (L31).
+- Member notified when staff add, remove, or end credits, and when staff cancel that member’s reservation (L31) (see §12).
 - Class canceled / time / location changes notify through the **class messaging** path, unless staff choose to save without notifying.
 
 ---
@@ -544,7 +544,7 @@ An athlete is an **active member** if they have purchased a package for the curr
 | Optional note/reason on actions          | **No** — later (L41)    |
 | Audit log                                | **No** — later (L40)    |
 | Notify user on a credit change           | **Yes**                 |
-| Notify user when staff cancel their reservation | Later (L31)         |
+| Notify user when staff cancel their reservation | Yes (L31, phase 2)  |
 
 
 
@@ -675,7 +675,7 @@ When staff **cancel** a class, change **time** (including the date), or change *
 - Notify on sends one message, plus an optional note from staff. Each affected date is its own sentence, with that date and the previous value. The message ends with a View class link that opens that date on the schedule. A person reserved on several dates of a series still gets one message. Someone reserved only for a past date is not notified.
 - Restore and delete do not send.
 - The message uses the existing message push. Tapping it opens that athlete’s Notifications conversation. The athlete can read it and cannot reply there.
-- Credit changes use this same Notifications conversation. Reply, a lesson-reserved notice, `notifyCoachOnReserve` sending, and a notice when staff cancel one reservation are later (L28–L31). They are not dark-launch work.
+- Credit changes, and a staff cancel of one reservation (L31), use this same Notifications conversation. Reply, a lesson-reserved notice, and `notifyCoachOnReserve` sending are later (L28–L30). They are not dark-launch work.
 
 
 
@@ -683,7 +683,9 @@ When staff **cancel** a class, change **time** (including the date), or change *
 
 Credit add, remove, and end each post one message in that athlete’s Notifications conversation. The date matches the credit history line. An end that does not change the expiration sends nothing.
 
-These stay later (L29–L31): a notice when staff cancel that athlete’s reservation, a notice when a lesson is reserved, and sending `notifyCoachOnReserve` to the coaches on that class.
+When staff cancel someone else's reservation, that athlete gets one message there: the class, date, and time, the credits returned when any were held, and View class (L31). A member cancel sends nothing.
+
+These stay later (L29–L30): a notice when a lesson is reserved, and sending `notifyCoachOnReserve` to the coaches on that class.
 
 
 

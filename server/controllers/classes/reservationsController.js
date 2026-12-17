@@ -1,9 +1,11 @@
 'use strict';
 
-const { allocateForReservation } = require('../../lib/creditInventory');
+const { allocateForReservation, heldTotal } = require('../../lib/creditInventory');
 const { creditShortfallReason, classStartInstant } = require('../../lib/memberSchedule');
 const { callerId } = require('../../lib/ids');
-const { hasPermission } = require('../../lib/permissions');
+const { hasPermission, ownsAthleteProfile } = require('../../lib/permissions');
+const { staffCancelNotice } = require('../../lib/classNotices');
+const { postAthleteNotice } = require('../../utils/messagesUtils');
 const {
   decideReserve,
   decideStaffReserve,
@@ -182,15 +184,16 @@ async function cancelReservation(req, res, db) {
     if (!profile) {
       return res.status(404).json({ ok: false, message: 'Athlete profile not found.' });
     }
-    const access = cancelAccess({
-      permissions: permissions,
-      ownsProfile: Number(profile.userId) === userId,
-    });
+    const access = cancelAccess(req.user, Number(profile.userId) === userId);
     if (!access.ok) {
       return res.status(access.status).json({ ok: false, message: access.message });
     }
+    const senderId = parseInt(req.body && req.body.senderAthleteProfileId, 10);
+    if (access.notify && !ownsAthleteProfile(req.user, senderId)) {
+      return res.status(400).json({ ok: false, message: 'senderAthleteProfileId is required' });
+    }
 
-    await db.tables.schema.transaction(async (transaction) => {
+    const canceled = await db.tables.schema.transaction(async (transaction) => {
       const session = await lockedSession(db, parsed.seriesId, parsed.occursOn, transaction);
       const reservation = await db.tables.ClassReservations.findOne({
         where: {
@@ -211,16 +214,48 @@ async function cancelReservation(req, res, db) {
       if (!decision.ok) {
         throw coded(decision.status, decision.message);
       }
+      const allocations = await db.tables.CreditAllocations.findAll({
+        where: { reservationId: reservation.id },
+        transaction: transaction,
+      });
       await db.tables.CreditAllocations.destroy({
         where: { reservationId: reservation.id },
         transaction: transaction,
       });
       await reservation.destroy({ transaction: transaction });
+      return { session: session, returned: heldTotal(allocations) };
     });
 
-    res.json({ ok: true });
+    let notified = 0;
+    if (access.notify) {
+      notified = await sendStaffCancelNotice(db, profile.id, senderId, parsed.seriesId, canceled);
+    }
+    res.json({ ok: true, notified: notified });
   } catch (error) {
     sendError(res, error, 'Error in cancelReservation:');
+  }
+}
+
+// A failed send does not undo the cancel. Returns 1 when the message was saved.
+async function sendStaffCancelNotice(db, athleteProfileId, senderId, seriesId, canceled) {
+  const notice = staffCancelNotice({
+    title: canceled.session.title,
+    seriesId: seriesId,
+    occursOn: canceled.session.occursOn,
+    startTime: canceled.session.startTime,
+    returned: canceled.returned,
+  });
+  try {
+    await postAthleteNotice(db, {
+      athleteProfileId: athleteProfileId,
+      senderId: senderId,
+      summary: notice.summary,
+      body: notice.body,
+    });
+    return 1;
+  } catch (error) {
+    console.error('Error sending staff cancel notice:', error);
+    return 0;
   }
 }
 

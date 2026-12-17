@@ -4,7 +4,8 @@
 // (server/db/seedQaAccounts.js). Never seed these into production.
 //
 // Roles are set here rather than left to login: authController only adds Base (or Admin)
-// when a user has no roles at all, so a Coach-only user would never get Base.
+// when a user has no roles at all, so a Coach-only user would never get Base. Every account
+// has Base, which holds the basic app permissions.
 
 const QA_EMAIL_DOMAIN = 'dcvault.test';
 
@@ -30,7 +31,7 @@ const QA_ACCOUNTS = [
     email: `qa-admin@${QA_EMAIL_DOMAIN}`,
     name: 'QA Admin',
     isAdmin: true,
-    roles: ['Admin'],
+    roles: ['Base', 'Admin'],
     profile: { firstName: 'QA', lastName: 'Admin', dob: '1985-09-20', gender: 'male' },
   },
   {

@@ -1,7 +1,7 @@
 # Class Reservation — Phase 2 tasks
 
 **Status:** Ready to build, in the order below.  
-**Last updated:** 2026-12-13  
+**Last updated:** 2026-12-16  
 **Product rules:** [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) — the L item is the rule. If this file and that item disagree, that item wins, then fix this file.  
 **Dark launch:** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md) — §18 is complete. Do not reopen it.  
 **Screens:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
@@ -36,7 +36,7 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 15 | [L60](#l60--red-date-headers) | Rules written | Day headers use the theme tint and accented text |
 | 16 | [L61](#l61--coach-reserves-for-another-athlete) | Rules written, ask first | Staff add a real reservation for another athlete |
 | 17 | [L62](#l62--groups-from-registration) | Shipped | A purchase can assign the groups needed to reserve |
-| 18 | [L31](#l31--reservation-canceled-by-staff) | Rules written | Staff cancel posts one Notifications message |
+| 18 | [L31](#l31--reservation-canceled-by-staff) | Shipped | Staff cancel posts one Notifications message |
 | 19 | [L30](#l30--notify-coaches-on-reserve) | Rules written, one question | Coaches are told when the flag is on |
 | 20 | [L28](#l28--message-a-coach-on-the-class) | Rules written | Member picks a coach and opens a normal conversation |
 | 21 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
@@ -221,11 +221,12 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, a
 
 ### L31 — Reservation canceled by staff
 
-- [ ] **L31 — Reservation canceled by staff**
+- [x] **L31 — Reservation canceled by staff**
   - Rule: [L31](./CLASS_RESERVATION_LATER_PHASES.md#l31-reservation-canceled-by-staff). Screens: Flow K, and staff cancel on the attendees row.
   - One message in that athlete’s Notifications conversation when staff cancel their reservation. Phase 1 already deletes the signup and returns the credit, including after the cancellation cutoff, and sends nothing.
   - Use the same Notifications thread as the class-change and credit notices. The athlete can read it and cannot reply. A member cancel does not send this message.
   - Out of scope: L29 (lesson reserved notice, Later phase), L30, email and SMS (L34), and the next task.
+  - *Completion notes:* 2026-12-16. A staff cancel of someone else's reservation posts one message in that athlete's Notifications conversation: `Your reservation for Open Vault on Aug 25 at 4:00 PM was canceled. 1 class was returned.` The credit sentence counts only credits the reservation still held, and is left out when none were. It ends with View class. There is no note field and no switch. A member cancel, and a staff member canceling a profile on their own account, send nothing (`cancelAccess` returns `notify`). The app sends the selected profile as `senderAthleteProfileId`, checked the same way as credit notices. A failed send does not undo the cancel. The attendees confirm says the athlete gets a message. Also fixed: since L62 every cancel returned 500, because `cancelReservation` passed an undefined `permissions`. The next task is L30.
 
 ### L30 — Notify coaches on reserve
 

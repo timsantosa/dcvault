@@ -3,7 +3,7 @@
 **Companion to:** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
 **Audience:** Client design review (walkthrough)  
 **Status:** Proposed UI for MVP / dark launch — not pixel-final  
-**Last updated:** 2026-11-30  
+**Last updated:** 2026-12-16  
 **Aligned with PRD:** v1.3
 
 This document is the screen-by-screen version of the PRD. It is meant to be walked through live: start at Flow A and follow the numbered taps. Engineering detail and data models live in the PRD. Later-phase requirements live in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) and are only mentioned here when they affect what someone sees on a phone. If this file and the PRD disagree about the dark launch, the **PRD is the source of truth**.
@@ -812,7 +812,7 @@ The notify switch starts off. The sentence under it shows whenever the switch do
 
 ### G4. Cancel a member’s reservation (staff)
 
-On each attendees row, staff with `manage_classes` get a ⋯ popover. Cancel deletes the signup and returns the credit, including after the member cutoff and after the class has started. A free or dollar class used no credit. Adjust credits opens the existing screen with the Athletes roster anchored underneath. No message is sent.
+On each attendees row, staff with `manage_classes` get a ⋯ popover. Cancel deletes the signup and returns the credit, including after the member cutoff and after the class has started. A free or dollar class used no credit. Adjust credits opens the existing screen with the Athletes roster anchored underneath. The athlete gets one message in their Notifications conversation (L31), with View class. A profile on the staff member's own account gets none, and the confirm leaves that line out.
 
 ```
 │  Emma Dunne                    ⋯    │
@@ -827,9 +827,17 @@ On each attendees row, staff with `manage_classes` get a ⋯ popover. Cancel del
 Then:
 
 │  Cancel Emma's reservation?         │
-│  1 credit is returned.              │
+│  1 credit is returned. Emma gets a  │
+│  message in Notifications.          │
 │                                     │
 │  [ Back ]     [ Cancel for Emma ]   │
+
+Emma's Notifications:
+
+│  Your reservation for Open Vault on │
+│  Aug 25 at 4:00 PM was canceled.    │
+│  1 class was returned.              │
+│  View class                         │
 ```
 
 ### G5. Cancel class vs delete class
@@ -1186,6 +1194,7 @@ They keep reserving in Zen Planner until they are granted `reserve_classes`.
 | Class canceled / time / location changed | Athletes reserved on an affected upcoming date | One message in that athlete’s Notifications conversation (unless notify is off) |
 | Staff message the class                  | Reserved roster            | Class conversation                       |
 | Staff add, remove, or end credits        | That member                | One message in that athlete’s Notifications conversation |
+| Staff cancel one reservation             | That athlete (not one on the staff member’s own account) | One message in that athlete’s Notifications conversation |
 
 
 ---
@@ -1213,7 +1222,7 @@ Call these out so the review stays on launch scope. The writeups, and the place 
 - Refunds in-app (coach handles money; admin adjusts credits)
 - Email / SMS / 24-hour class reminders
 - Auto-delete of messages (class conversations ~2 weeks; other types 6 months)
-- Messaging one coach on the class, a lesson-reserved notice, notifying coaches when someone reserves, and a notice when staff cancel one reservation (L28–L31). Credit changes already post in that athlete’s Notifications conversation. Staff cancel returns the credit and does not send.
+- Messaging one coach on the class, a lesson-reserved notice, and notifying coaches when someone reserves (L28–L30). Credit changes and a staff cancel of one reservation (L31) already post in that athlete’s Notifications conversation.
 - Personal Apple/Google calendar subscription
 - Replacing the public website calendar or turning off Zen Planner for everyone
 - A website calendar where coaches build classes. The app is the only editor for the dark launch.

@@ -1,6 +1,11 @@
 'use strict';
 
-const { classNotice, pairsForNotice, readNoticeRequest } = require('../lib/classNotices');
+const {
+  classNotice,
+  pairsForNotice,
+  readNoticeRequest,
+  staffCancelNotice,
+} = require('../lib/classNotices');
 
 function session(overrides) {
   return Object.assign({
@@ -205,3 +210,38 @@ function oneOffGraph(overrides) {
     occurrences: [],
   };
 }
+
+describe('staffCancelNotice', () => {
+  function cancel(overrides) {
+    return staffCancelNotice(Object.assign({
+      title: 'Open Vault',
+      seriesId: 7,
+      occursOn: '2026-08-25',
+      startTime: '16:00:00',
+      returned: 1,
+    }, overrides));
+  }
+
+  it('says the reservation was canceled, one class was returned, and links the date', () => {
+    expect(cancel()).toEqual({
+      summary: 'Your reservation for Open Vault on Aug 25 at 4:00 PM was canceled.',
+      body: 'Your reservation for Open Vault on Aug 25 at 4:00 PM was canceled. 1 class was returned.\n'
+        + '[[class:7:2026-08-25|View class]]',
+    });
+  });
+
+  it('counts several returned classes', () => {
+    expect(cancel({ returned: 2 }).body).toContain('was canceled. 2 classes were returned.');
+  });
+
+  it('leaves the credit sentence out when no credit was used', () => {
+    expect(cancel({ returned: 0 }).body).toBe(
+      'Your reservation for Open Vault on Aug 25 at 4:00 PM was canceled.\n'
+      + '[[class:7:2026-08-25|View class]]'
+    );
+  });
+
+  it('falls back to Class when the title is blank', () => {
+    expect(cancel({ title: '  ' }).summary).toBe('Your reservation for Class on Aug 25 at 4:00 PM was canceled.');
+  });
+});

@@ -20,6 +20,12 @@ describe('QA_ACCOUNTS', () => {
     });
   });
 
+  it('gives every account Base, since login only adds Base to users with no roles', () => {
+    QA_ACCOUNTS.forEach((account) => {
+      expect(account.roles).toContain('Base');
+    });
+  });
+
   it('gives the coach Base as well as Coach, since login only adds Base to users with no roles', () => {
     expect(byKey('coach').roles).toEqual(expect.arrayContaining(['Base', 'Coach']));
   });
