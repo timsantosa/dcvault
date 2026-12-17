@@ -38,13 +38,13 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 17 | [L62](#l62--groups-from-registration) | Shipped | A purchase can assign the groups needed to reserve |
 | 18 | [L31](#l31--reservation-canceled-by-staff) | Shipped | Staff cancel posts one Notifications message |
 | 19 | [L30](#l30--notify-coaches-on-reserve) | Shipped | Coaches are told when the flag is on |
-| 20 | [L28](#l28--message-a-coach-on-the-class) | Rules written | Member picks a coach and opens a normal conversation |
+| 20 | [L28](#l28--ask-for-help) | Shipped | Ask for help opens a conversation with DC Vault |
 | 21 | [L63](#l63--active-status-from-credit-grants) | Rules written, one check | Active status reads credit grants for the quarter, staff grants included |
 | 22 | [L64](#l64--hidden-classes-stand-out-for-staff) | Rules written | Hidden badge on the row; month grid uses dots, stars, and rings |
 | 23 | [L65](#l65--staff-cancel-from-an-athletes-upcoming-classes) | Rules written | Staff cancel, and undo with Reserve, from an athlete's Upcoming |
 | 24 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
 
-L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L62, L31, and L30 are done. L28 is next. L63, L64, and L65 follow L28. L46 is last. When the skill picks up L46, that session settles the editor layout with the user before anything is built.
+L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L62, L31, L30, and L28 are done. L63 is next. L64 and L65 follow L63. L46 is last. When the skill picks up L46, that session settles the editor layout with the user before anything is built.
 
 ---
 
@@ -240,14 +240,14 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L
   - Out of scope: the member picking a coach (L28), the lesson-reserved notice (L29), and the next task.
   - *Completion notes:* 2026-12-17. Asked first: each coach gets one message in their own Notifications conversation. When the date's `notifyCoachOnReserve` is on, each coach on that date (the date's own list, else the series coaches) gets `QA Athlete reserved Open Vault on Aug 25 at 4:00 PM.` then View class. It is sent as the reserved athlete. A member reserve and a staff reserve for another athlete (L61) both send. The reserved athlete, and any coach profile owned by the person who made the reserve, are left out. A coach id listed twice is sent once. It is sent after the 201, and a failed send is logged and does not undo the reservation. Cancel sends nothing to coaches. No app change. Seen in the app: View class needs `reserve_classes`, which coaches did not have, so the Base role now has it (it is on for everyone in production). The next task is L28.
 
-### L28 — Message a coach on the class
+### L28 — Ask for help
 
-- [ ] **L28 — Message a coach on the class**
-  - Rule: [L28](./CLASS_RESERVATION_LATER_PHASES.md#l28-message-a-coach-on-the-class). Screen: Flow K names this as later; the L item is the rule.
-  - A member messages one coach listed on that class. They pick the coach. That opens a normal conversation with that coach. The member does not need `manage_conversations`. The Notifications thread stays read-only.
-  - The coach list is the series coaches, unless that date has its own list. An empty coach list has no one to pick.
+- [x] **L28 — Ask for help**
+  - Rule: [L28](./CLASS_RESERVATION_LATER_PHASES.md#l28-ask-for-help). Screens: class detail (A2) and the More menu.
+  - Rewritten 2026-12-17: the client does not want members messaging coaches. Ask for help opens a normal direct conversation with the DC Vault admin profile (id 2) instead. The member does not need `manage_conversations`. The Notifications thread stays read-only.
   - Reuse the existing conversation. Do not add a messaging system.
-  - Out of scope: L30’s automatic notice, replying inside Notifications, and the next task.
+  - Out of scope: messaging coaches, L30’s automatic notice, replying inside Notifications, and the next task.
+  - *Completion notes:* 2026-12-17. Asked first: no greeting is posted from the admin, because a thread on every tap would crowd his inbox. The member writes first. **Ask for help** on class detail and in More → Account opens the member's direct conversation with profile 2 when one exists (the conversation list is loaded first if it isn't yet). Otherwise it opens the existing new-conversation screen to DC Vault with help text that is not sent, naming the class and date when opened from a class. The first send creates the conversation through the existing `getOrCreateDirectConversation`, which reuses a thread the app did not know about. Hidden when profile 2 is selected. App only: `constants/Help.ts`, `utils/messages/helpPrompt.ts`, `components/messages/useAskForHelp.ts`, an optional `helpPrompt` on `navigateToOrCreateConversation` and the draft banner. Known, not from this change: for a moment after the first send the header shows "undefined undefined" until the conversation loads, because `POST /conversations` returns participants without names. Follow-up the same day: from a class, the message box starts with `About All Ages on Thursday, Dec 17, 3:00 PM – 5:00 PM: ` (new or existing conversation), so the admin sees the class. `navigateToOrCreateConversation` takes an options object (`dismissToConversationsList`, `helpPrompt`, `draftMessage`). The More menu header now has the messages button, like the other tabs. The message box has focus when a new conversation opens, or when it opens with prefilled text, with the cursor at the end (`autoFocus` on `ConversationInput`; this also applies to the profile Message button's new conversation). The next task is L63.
 
 ### L63 — Active status from credit grants
 

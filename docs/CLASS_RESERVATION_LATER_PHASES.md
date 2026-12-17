@@ -517,16 +517,26 @@ The member’s own Upcoming classes stays on the schedule tab. That screen can c
 
 Phase 1 already posts class cancel, time, and location changes, and credit add, remove, and end, in that athlete’s private Notifications conversation. The athlete can read it and cannot reply. Message all is a separate group for one class date, and the people on the class can reply. Since L30, `notifyCoachOnReserve` tells each coach on that date in the coach's own Notifications conversation.
 
-L29–L31 were pulled out of the phase 1 notification work. The lesson reserve already exists and does not send. The staff cancel sends since L31 shipped, and the coach flag since L30. L28 is a different path: the member picks a coach, instead of replying in Notifications.
+L29–L31 were pulled out of the phase 1 notification work. The lesson reserve already exists and does not send. The staff cancel sends since L31 shipped, and the coach flag since L30. L28 is a different path: Ask for help opens a normal conversation with DC Vault, instead of replying in Notifications.
 
-### L28. Message a coach on the class
+### L28. Ask for help
 
 **Phase:** Phase 2  
 **Ready:** Rules written
 
-A member messages one coach listed on that class. They pick the coach. That opens a normal conversation with that coach. The member does not need `manage_conversations`. The Notifications thread stays read-only. Replying inside Notifications is not the path.
+Changed 2026-12-17: the client does not want members messaging coaches. Questions go to him. The earlier rule (a member picks a coach on the class) is dropped.
 
-The coach list is the same one as [L45](#l45-coaching-classes-on-the-coachs-calendar): the series coaches, unless that date has its own list. An empty coach list has no one to pick.
+**Ask for help** is on class detail and in the More menu, Account section. It opens a normal direct conversation with the DC Vault admin profile (`athleteProfileId` 2, hard-coded as `HELP_ATHLETE_PROFILE_ID` in the app). The member does not need `manage_conversations`. The Notifications thread stays read-only. Replying inside Notifications is not the path.
+
+- When the member already has a direct conversation with that profile, the button opens it.
+- Otherwise it opens the new-conversation screen addressed to DC Vault, with a line of help text that is not sent: `Hi Sam, what can we help you with? Send your question here and we'll get back to you.` From a class it names the class: `Hi Sam, what can we help you with for Open Vault on Tuesday, Aug 25? …`
+- From a class, the message box also starts with `About Open Vault on Tuesday, Aug 25, 4:00 PM – 6:00 PM: `, in a new or existing conversation, so the admin sees which class the question is about. The member can edit it.
+- The message box has focus when the screen opens, with the cursor after any prefilled text.
+- The More menu header has the messages button, like the other tabs.
+- Nothing is created until the member sends, so the admin's inbox only gets threads with a question. A normal new conversation (the profile Message button) shows no help text.
+- The button is hidden when the selected profile is the admin profile.
+
+Shipped 2026-12-17. App only. No server change.
 
 ### L29. Lesson reserved notice
 

@@ -232,6 +232,8 @@ Day headers use the theme tint as the background and accented text for the lette
 
 Before reserve, the optional note field stays editable. After reserve, that editor is gone. When this athlete’s note is not empty, it shows as text under **Note from athlete**. The class note above it stays the class note. An empty note adds no line.
 
+**Ask for help** (L28): a small tertiary button at the end of the class info, after the note. It opens the member's conversation with DC Vault, or a new one whose screen says `Hi Sam, what can we help you with for Open Vault on Tuesday, Aug 25? Send your question here and we'll get back to you.` That line is not sent. The message box starts with `About Open Vault on Tuesday, Aug 25, 4:00 PM – 6:00 PM: `, also in an existing conversation, so DC Vault sees the class. The box has focus with the cursor at the end, ready to type. The More menu has the same item in Account, without the class, and its header has the messages button like the other tabs. Hidden when the selected profile is the DC Vault admin profile.
+
 **Attendees:** class detail has a small tertiary **View attendees** button beside the spots count when the user has `view_class_roster` (planned default for members in MVP — confirmed OK for now). It opens the attendees screen: reserved people, then walk-ins, with names, photos, training-group labels, and a reservation note when one is set. A missing photo shows initials. Nobody signed up says **No one is on this class yet.** Tapping a name opens their existing athlete profile, with the Athletes roster underneath when it is not already there, and with the same privacy rules as today. Without `view_class_roster` or `manage_attendance`, the member only sees the count (“6 of 18”) and no View attendees button. The schedule row’s **Check in** button opens this same screen (Flow F). When Reserve or Cancel cannot be used, the button stays at the bottom of class detail, disabled, with the reason underneath. Each attendees row has a ⋯ menu for `manage_classes` (Flow G4).
 
 ### A3. One tap — reserved
@@ -1074,7 +1076,7 @@ When staff cancel a class or change its time, date, or location, they get an opt
 │  └─────────────────────────────┘    │
 ```
 
-The athlete opens Notifications from the message list. They can read it and cannot reply. A message from the server is shown as from DC Vault. The athlete’s own message still uses their name. Each date says what changed, including the previous value, and **View class** opens that date on the schedule. Messaging one coach on the class is later (L28 in the later-phases doc).
+The athlete opens Notifications from the message list. They can read it and cannot reply. A message from the server is shown as from DC Vault. The athlete’s own message still uses their name. Each date says what changed, including the previous value, and **View class** opens that date on the schedule. To ask a question, the member taps **Ask for help** on class detail or in More (L28), which opens a normal conversation with DC Vault.
 
 Member lock screen (the existing message push):
 
@@ -1224,7 +1226,7 @@ Call these out so the review stays on launch scope. The writeups, and the place 
 - Refunds in-app (coach handles money; admin adjusts credits)
 - Email / SMS / 24-hour class reminders
 - Auto-delete of messages (class conversations ~2 weeks; other types 6 months)
-- Messaging one coach on the class and a lesson-reserved notice (L28–L29). Credit changes and a staff cancel of one reservation (L31) already post in that athlete’s Notifications conversation. Notifying coaches when someone reserves (L30) posts in each coach’s own Notifications conversation.
+- Messaging a coach on the class (dropped; Ask for help goes to DC Vault, L28) and a lesson-reserved notice (L29). Credit changes and a staff cancel of one reservation (L31) already post in that athlete’s Notifications conversation. Notifying coaches when someone reserves (L30) posts in each coach’s own Notifications conversation.
 - Personal Apple/Google calendar subscription
 - Replacing the public website calendar or turning off Zen Planner for everyone
 - A website calendar where coaches build classes. The app is the only editor for the dark launch.

@@ -676,7 +676,7 @@ When staff **cancel** a class, change **time** (including the date), or change *
 - Notify on sends one message, plus an optional note from staff. Each affected date is its own sentence, with that date and the previous value. The message ends with a View class link that opens that date on the schedule. A person reserved on several dates of a series still gets one message. Someone reserved only for a past date is not notified.
 - Restore and delete do not send.
 - The message uses the existing message push. Tapping it opens that athlete’s Notifications conversation. The athlete can read it and cannot reply there.
-- Credit changes, and a staff cancel of one reservation (L31), use this same Notifications conversation. Reply and a lesson-reserved notice are later (L28–L29). They are not dark-launch work. `notifyCoachOnReserve` sends since L30 (see below).
+- Credit changes, and a staff cancel of one reservation (L31), use this same Notifications conversation. Replying in Notifications is not the path: Ask for help (L28) opens a normal conversation with DC Vault. A lesson-reserved notice is later (L29). They are not dark-launch work. `notifyCoachOnReserve` sends since L30 (see below).
 
 
 
@@ -694,7 +694,7 @@ When `notifyCoachOnReserve` is on for that date, each coach on it gets one messa
 
 Class groups (task 12.3) are for a person choosing Message all. They are not the place for an automated notice.
 
-Task 12.2 creates the athlete’s Notifications conversation for a class cancel, time change, or location change. Credit add, remove, and end post one message there. The athlete can read the thread and cannot reply. Messaging one coach listed on the class is later (L28). The Notifications thread itself stays read-only.
+Task 12.2 creates the athlete’s Notifications conversation for a class cancel, time change, or location change. Credit add, remove, and end post one message there. The athlete can read the thread and cannot reply. Members do not message coaches. **Ask for help** on class detail and in More opens a direct conversation with the DC Vault admin profile (L28). The Notifications thread itself stays read-only.
 
 `notifyCoachOnReserve` posts in each coach's own Notifications conversation (L30).
 
