@@ -30,14 +30,20 @@ describe('seedPermissions catalog', () => {
     );
   });
 
-  it('adds view_class_roster to Base and keeps reserve_classes off Base', () => {
+  it('gives Base the roster and the reservation experience', () => {
     expect(BASE_PERMISSION_KEYS).toEqual(expect.arrayContaining([
       'view_profiles',
       'access_mobile_app',
       'create_athlete_profiles',
       'view_class_roster',
+      'reserve_classes',
     ]));
-    expect(BASE_PERMISSION_KEYS).not.toContain('reserve_classes');
+  });
+
+  it('keeps staff class permissions off Base', () => {
+    ['manage_classes', 'manage_credits', 'manage_attendance'].forEach((key) => {
+      expect(BASE_PERMISSION_KEYS).not.toContain(key);
+    });
   });
 
   it('assigns only manage_attendance as Coach defaults', () => {

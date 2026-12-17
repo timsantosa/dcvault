@@ -4,7 +4,7 @@ const { allocateForReservation, heldTotal } = require('../../lib/creditInventory
 const { creditShortfallReason, classStartInstant } = require('../../lib/memberSchedule');
 const { callerId } = require('../../lib/ids');
 const { hasPermission, ownsAthleteProfile } = require('../../lib/permissions');
-const { staffCancelNotice } = require('../../lib/classNotices');
+const { staffCancelNotice, coachReserveNotice } = require('../../lib/classNotices');
 const { postAthleteNotice } = require('../../utils/messagesUtils');
 const {
   decideReserve,
@@ -13,7 +13,7 @@ const {
   decideMemberCancel,
   sessionOnDate,
 } = require('../../lib/reservations');
-const { loadClassGraph } = require('./classesController');
+const { loadClassGraph, sendClassNotices } = require('./classesController');
 const { loadEligibilityInput } = require('../../lib/athleteTrainingGroups');
 
 async function reserveClass(req, res, db) {
@@ -34,7 +34,7 @@ async function reserveClass(req, res, db) {
     }
 
     const eligibility = await loadEligibilityInput(db, profile);
-    const created = await db.tables.schema.transaction(async (transaction) => {
+    const { reservation: created, session } = await db.tables.schema.transaction(async (transaction) => {
       const session = await lockedSession(db, parsed.seriesId, parsed.occursOn, transaction);
       const existing = await db.tables.ClassReservations.findAll({
         where: { classSeriesId: parsed.seriesId, occursOn: parsed.occursOn },
@@ -77,7 +77,7 @@ async function reserveClass(req, res, db) {
         }, { transaction: transaction });
       }
 
-      return {
+      const json = {
         id: reservation.id,
         athleteProfileId: reservation.athleteProfileId,
         seriesId: reservation.classSeriesId,
@@ -85,9 +85,11 @@ async function reserveClass(req, res, db) {
         note: reservation.note,
         paymentStatus: reservation.paymentStatus,
       };
+      return { session: session, reservation: json };
     });
 
     res.status(201).json({ ok: true, reservation: created });
+    await sendCoachReserveNotices(db, req.user, profile, session);
   } catch (error) {
     sendError(res, error, 'Error in reserveClass:');
   }
@@ -110,7 +112,7 @@ async function reserveForAthlete(req, res, db) {
       return res.status(404).json({ ok: false, message: 'Athlete profile not found.' });
     }
 
-    const created = await db.tables.schema.transaction(async (transaction) => {
+    const { reservation: created, session } = await db.tables.schema.transaction(async (transaction) => {
       const session = await lockedSession(db, parsed.seriesId, parsed.occursOn, transaction);
       const existing = await db.tables.ClassReservations.findAll({
         where: { classSeriesId: parsed.seriesId, occursOn: parsed.occursOn },
@@ -148,7 +150,7 @@ async function reserveForAthlete(req, res, db) {
         }, { transaction: transaction });
       }
 
-      return {
+      const json = {
         id: reservation.id,
         athleteProfileId: reservation.athleteProfileId,
         seriesId: reservation.classSeriesId,
@@ -157,9 +159,11 @@ async function reserveForAthlete(req, res, db) {
         paymentStatus: reservation.paymentStatus,
         walkIn: false,
       };
+      return { session: session, reservation: json };
     });
 
     res.status(201).json({ ok: true, reservation: created });
+    await sendCoachReserveNotices(db, req.user, profile, session);
   } catch (error) {
     sendError(res, error, 'Error in reserveForAthlete:');
   }
@@ -256,6 +260,36 @@ async function sendStaffCancelNotice(db, athleteProfileId, senderId, seriesId, c
   } catch (error) {
     console.error('Error sending staff cancel notice:', error);
     return 0;
+  }
+}
+
+// When the class asks for it, each coach on that date gets one message in their
+// Notifications conversation, sent as the athlete who was reserved. Runs after the
+// 201, so it never throws. Coaches who reserved, for themselves or for someone
+// else, are not told about their own reserve.
+async function sendCoachReserveNotices(db, user, profile, session) {
+  try {
+    const notice = coachReserveNotice({
+      notify: session.notifyCoachOnReserve,
+      coachIds: (session.coachIds || []).filter((id) => !ownsAthleteProfile(user, id)),
+      reservedProfileId: profile.id,
+      athleteName: [profile.firstName, profile.lastName].filter(Boolean).join(' '),
+      title: session.title,
+      seriesId: session.seriesId,
+      occursOn: session.occursOn,
+      startTime: session.startTime,
+    });
+    if (!notice) {
+      return;
+    }
+    const notices = notice.coachIds.map((coachId) => ({
+      athleteProfileId: coachId,
+      summary: notice.summary,
+      body: notice.body,
+    }));
+    await sendClassNotices(db, notices, profile.id);
+  } catch (error) {
+    console.error('Error sending coach reserve notices:', error);
   }
 }
 
@@ -387,6 +421,7 @@ module.exports = {
   reserveClass,
   reserveForAthlete,
   cancelReservation,
+  sendCoachReserveNotices,
   lockedSession,
   takeCredits,
 };

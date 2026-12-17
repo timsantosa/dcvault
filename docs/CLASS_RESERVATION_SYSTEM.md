@@ -3,7 +3,7 @@
 **Version:** 1.3 (credit inventory design)  
 **Status:** Pre-engineering  
 **Scope:** Product and UX requirements only (no implementation specifics)  
-**Last updated:** 2026-12-16  
+**Last updated:** 2026-12-17  
 **Client walkthrough:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md) — MVP screen wireframes and flows (members, coaches, admin)  
 **Credit inventory:** [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md) — schema and spending rules (Task 2.1)  
 **Beta checklist:** [CLASS_RESERVATION_BETA_CHECKLIST.md](./CLASS_RESERVATION_BETA_CHECKLIST.md) — manual dark-launch pass (Task 13.1)  
@@ -63,6 +63,7 @@ This is a **multi-phase, multi-session project**. Requirements below distinguish
 ### Dark launch (beta)
 
 - New system enabled per-user via `reserve_classes` **permission** (see §13).
+- Since 2026-12-17 the Base role has `reserve_classes`, so every member gets the new Schedule tab. It is on for everyone in production.
 - Beta testers use the new Schedule/reservation experience.
 - Everyone else sees the **existing Google Calendar Schedule tab** unchanged.
 - **Zen Planner continues** for non-beta users and as a fallback until full release.
@@ -675,7 +676,7 @@ When staff **cancel** a class, change **time** (including the date), or change *
 - Notify on sends one message, plus an optional note from staff. Each affected date is its own sentence, with that date and the previous value. The message ends with a View class link that opens that date on the schedule. A person reserved on several dates of a series still gets one message. Someone reserved only for a past date is not notified.
 - Restore and delete do not send.
 - The message uses the existing message push. Tapping it opens that athlete’s Notifications conversation. The athlete can read it and cannot reply there.
-- Credit changes, and a staff cancel of one reservation (L31), use this same Notifications conversation. Reply, a lesson-reserved notice, and `notifyCoachOnReserve` sending are later (L28–L30). They are not dark-launch work.
+- Credit changes, and a staff cancel of one reservation (L31), use this same Notifications conversation. Reply and a lesson-reserved notice are later (L28–L29). They are not dark-launch work. `notifyCoachOnReserve` sends since L30 (see below).
 
 
 
@@ -685,7 +686,7 @@ Credit add, remove, and end each post one message in that athlete’s Notificati
 
 When staff cancel someone else's reservation, that athlete gets one message there: the class, date, and time, the credits returned when any were held, and View class (L31). A member cancel sends nothing.
 
-These stay later (L29–L30): a notice when a lesson is reserved, and sending `notifyCoachOnReserve` to the coaches on that class.
+When `notifyCoachOnReserve` is on for that date, each coach on it gets one message in their own Notifications conversation when someone reserves: the athlete, class, date, and time, and View class (L30). The athlete who was reserved and a coach who made the reserve are not told. A notice when a lesson is reserved stays later (L29).
 
 
 
@@ -695,7 +696,7 @@ Class groups (task 12.3) are for a person choosing Message all. They are not the
 
 Task 12.2 creates the athlete’s Notifications conversation for a class cancel, time change, or location change. Credit add, remove, and end post one message there. The athlete can read the thread and cannot reply. Messaging one coach listed on the class is later (L28). The Notifications thread itself stays read-only.
 
-`notifyCoachOnReserve` stays a stored flag. Sending it is later (L30).
+`notifyCoachOnReserve` posts in each coach's own Notifications conversation (L30).
 
 
 
@@ -727,9 +728,9 @@ Email, SMS, class reminders, package-expiration alerts, message retention, and a
 ### Roles
 
 - **Admin** (seeded): all permissions, including the six class-reservation keys.
-- **Base** (seeded): existing member defaults plus `view_class_roster`. Does **not** include `reserve_classes` (dark-launch gate).
+- **Base** (seeded): existing member defaults plus `view_class_roster` and `reserve_classes`. `reserve_classes` was added on 2026-12-17, when it was turned on for everyone in production. Base is reapplied on each server start, so existing Base roles get it too.
 - **Coach** (seeded if missing): `manage_attendance` only. Seed does not add permissions if a `Coach` role already exists. Coaches also have Base, so they get `view_class_roster` from Base. They may also get `manage_classes`, `manage_credits`, and `edit_training_group` — assign per person.
-- **`reserve_classes`:** still granted per user for dark launch. Admin has it via the Admin role; coaches and members do not get it from seed.
+- **`reserve_classes`:** everyone with Base has it, coaches included, so a coach can open the View class link in an L30 notice.
 
 ---
 

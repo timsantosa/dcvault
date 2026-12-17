@@ -51,6 +51,7 @@ const BASE_PERMISSION_KEYS = [
   'access_mobile_app',
   'create_athlete_profiles',
   'view_class_roster',
+  'reserve_classes',
 ];
 
 const COACH_DEFAULT_PERMISSION_KEYS = [

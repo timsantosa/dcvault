@@ -1,7 +1,7 @@
 # Class Reservation — Later Phases
 
 **Status:** Phases filled in 2026-11-22. `unassigned` still needs a phase.  
-**Last updated:** 2026-12-16  
+**Last updated:** 2026-12-17  
 **Phase 1 (dark launch):** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
 **Phase 2 sessions:** [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md) — build order for the `Phase 2` items. This file stays the rule.  
 **Screens for phase 1:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
@@ -166,7 +166,7 @@ The save and cancel sheets open with **Notify reserved athletes** off. Creating 
 
 Under the switch, including while it is off, one sentence: people reserved on a changed date get one message. Time, date, place, and cancel count. Past dates are skipped.
 
-The switch still appears only for a save that changes the time, date, or place for the scope they pick, and for cancel. **This class only** looks at this date’s date and times and at the facility field. **Entire series** looks at the facility field, the series start and end, and the weekday rows. Choosing the other scope shows or hides the switch. The sentence does not change who is told. The switch is not stored on the series or the date. **Notify coach on reserve** is a different flag and still does not send ([L30](#l30-notify-coaches-on-reserve)).
+The switch still appears only for a save that changes the time, date, or place for the scope they pick, and for cancel. **This class only** looks at this date’s date and times and at the facility field. **Entire series** looks at the facility field, the series start and end, and the weekday rows. Choosing the other scope shows or hides the switch. The sentence does not change who is told. The switch is not stored on the series or the date. **Notify coach on reserve** is a different flag. It tells the coaches when someone reserves ([L30](#l30-notify-coaches-on-reserve)).
 
 Shipped 2026-12-06. The save and cancel sheets open with the switch off. The sentence sits under the switch. Creating a class still saves without a notice.
 
@@ -515,9 +515,9 @@ The member’s own Upcoming classes stays on the schedule tab. That screen can c
 
 ## Notifications and messaging
 
-Phase 1 already posts class cancel, time, and location changes, and credit add, remove, and end, in that athlete’s private Notifications conversation. The athlete can read it and cannot reply. Message all is a separate group for one class date, and the people on the class can reply. `notifyCoachOnReserve` is stored on the class and does not send.
+Phase 1 already posts class cancel, time, and location changes, and credit add, remove, and end, in that athlete’s private Notifications conversation. The athlete can read it and cannot reply. Message all is a separate group for one class date, and the people on the class can reply. Since L30, `notifyCoachOnReserve` tells each coach on that date in the coach's own Notifications conversation.
 
-L29–L31 were pulled out of the phase 1 notification work. The lesson reserve and the coach flag already exist and do not send. The staff cancel sends since L31 shipped. L28 is a different path: the member picks a coach, instead of replying in Notifications.
+L29–L31 were pulled out of the phase 1 notification work. The lesson reserve already exists and does not send. The staff cancel sends since L31 shipped, and the coach flag since L30. L28 is a different path: the member picks a coach, instead of replying in Notifications.
 
 ### L28. Message a coach on the class
 
@@ -541,6 +541,8 @@ One message in the athlete’s Notifications conversation when a lesson is reser
 **Ready:** Rules written
 
 When `notifyCoachOnReserve` is on, tell the coaches listed on that class that someone reserved. The flag is already stored. An empty coach list sends nothing.
+
+Shipped 2026-12-17. Each coach on that date gets one message in their own Notifications conversation: `QA Athlete reserved Open Vault on Aug 25 at 4:00 PM.` then View class. It is sent as the reserved athlete. A member reserve and a staff reserve for another athlete both send. The athlete who was reserved, and a coach who made the reserve, are not told about it. Cancel sends nothing to coaches.
 
 ### L31. Reservation canceled by staff
 

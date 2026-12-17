@@ -3,7 +3,7 @@
 **Companion to:** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
 **Audience:** Client design review (walkthrough)  
 **Status:** Proposed UI for MVP / dark launch — not pixel-final  
-**Last updated:** 2026-12-16  
+**Last updated:** 2026-12-17  
 **Aligned with PRD:** v1.3
 
 This document is the screen-by-screen version of the PRD. It is meant to be walked through live: start at Flow A and follow the numbered taps. Engineering detail and data models live in the PRD. Later-phase requirements live in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) and are only mentioned here when they affect what someone sees on a phone. If this file and the PRD disagree about the dark launch, the **PRD is the source of truth**.
@@ -30,7 +30,7 @@ Beta is per-user, using the existing permissions system. Non-beta members keep t
 
 | Permission            | Typical role               | What it unlocks                                                              |
 | --------------------- | -------------------------- | ---------------------------------------------------------------------------- |
-| `reserve_classes`     | Beta members               | New Schedule tab, reserve / cancel, credits on profile                       |
+| `reserve_classes`     | Everyone (Base role)       | New Schedule tab, reserve / cancel, credits on profile                       |
 | `view_class_roster`   | Members + coaches (MVP)    | Names and photos on the attendees screen                                     |
 | `manage_attendance`   | Coaches                    | Check-in and walk-ins                                                        |
 | `manage_classes`      | Coaches (optional) / admin | Create / edit / cancel / delete classes, cancel for someone else, edit the class-package catalog |
@@ -397,7 +397,7 @@ Credits bought on the website show up here automatically. Staff no longer need t
 
 Private lessons use the same Schedule tab. There is **no request / wait / approve loop in MVP**. A lesson is a normal class configured with a dollar price, a small capacity, and notify-on-reserve. It does not spend group credits, and the website does not sell lesson packs.
 
-Reserving a credit class is still one tap (Flow A). Reserving a **dollar** class asks the member to confirm the price, then saves the spot. MVP does not call PayPal. Staff send the invoice themselves. Notifying the coaches on reserve is later (L30 in the later-phases doc). The flag is stored and does not send.
+Reserving a credit class is still one tap (Flow A). Reserving a **dollar** class asks the member to confirm the price, then saves the spot. MVP does not call PayPal. Staff send the invoice themselves. With **Notify coach on reserve** on, each coach on that date gets one message in their own Notifications conversation (L30).
 
 ### D1. Member sees a lesson slot
 
@@ -779,6 +779,8 @@ One form covers every current use case (open class, age-restricted, private, mee
 **Cost** is credits, money, or both. Charging mechanics for dollar cost are a follow-up engineering session. The fields are here so staff can describe events and lessons correctly.
 
 **Display-only** (meets, breaks): turn **Members can reserve** off. The item still shows on the schedule.
+
+**Notify coach on reserve:** when on, each coach listed on that date gets `QA Athlete reserved Open Vault on Aug 25 at 4:00 PM.` with View class in their own Notifications conversation. The coach who made the reserve, and the athlete who was reserved, are not told.
 
 **Private lesson:** capacity 1 (or 2 for semi-private), notify-coach as needed, credit and/or dollar cost. **Requires approval is not on this MVP form** — the slot reserves immediately like any other class.
 
@@ -1180,7 +1182,7 @@ No new chrome, no disabled Reserve button, no “you don’t have access” empt
 └─────────────────────────────────────┘
 ```
 
-They keep reserving in Zen Planner until they are granted `reserve_classes`.
+They keep reserving in Zen Planner until they are granted `reserve_classes`. Since 2026-12-17 the Base role has it, so this view is only for an account without Base.
 
 ---
 
@@ -1222,7 +1224,7 @@ Call these out so the review stays on launch scope. The writeups, and the place 
 - Refunds in-app (coach handles money; admin adjusts credits)
 - Email / SMS / 24-hour class reminders
 - Auto-delete of messages (class conversations ~2 weeks; other types 6 months)
-- Messaging one coach on the class, a lesson-reserved notice, and notifying coaches when someone reserves (L28–L30). Credit changes and a staff cancel of one reservation (L31) already post in that athlete’s Notifications conversation.
+- Messaging one coach on the class and a lesson-reserved notice (L28–L29). Credit changes and a staff cancel of one reservation (L31) already post in that athlete’s Notifications conversation. Notifying coaches when someone reserves (L30) posts in each coach’s own Notifications conversation.
 - Personal Apple/Google calendar subscription
 - Replacing the public website calendar or turning off Zen Planner for everyone
 - A website calendar where coaches build classes. The app is the only editor for the dark launch.

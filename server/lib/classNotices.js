@@ -131,6 +131,31 @@ function staffCancelNotice(input) {
   };
 }
 
+// One message for the coaches on a class when someone reserves.
+// { notify, coachIds, reservedProfileId, athleteName, title, seriesId, occursOn, startTime }
+// -> { coachIds, summary, body }, or null when the flag is off or no coach is left.
+// The athlete who reserved is not told about their own reserve.
+function coachReserveNotice(input) {
+  if (input.notify !== true && input.notify !== 1) {
+    return null;
+  }
+  const coachIds = (input.coachIds || []).filter((id, index, ids) => {
+    return id !== input.reservedProfileId && ids.indexOf(id) === index;
+  });
+  if (!coachIds.length) {
+    return null;
+  }
+  const summary = (text(input.athleteName) || 'An athlete') + ' reserved '
+    + (text(input.title) || 'Class') + ' on ' + dateLabel(input.occursOn)
+    + ' at ' + clockLabel(input.startTime) + '.';
+  const link = classLinks(input.seriesId, [{ after: { occursOn: input.occursOn } }]);
+  return {
+    coachIds: coachIds,
+    summary: summary,
+    body: [summary, link].filter(Boolean).join('\n'),
+  };
+}
+
 function snapshot(session) {
   if (!session) {
     return null;
@@ -361,4 +386,5 @@ module.exports = {
   classNotice,
   readNoticeRequest,
   staffCancelNotice,
+  coachReserveNotice,
 };

@@ -768,6 +768,7 @@ function coded(status, message) {
 }
 
 module.exports = {
+  sendClassNotices,
   listClasses,
   loadExpandedSessions,
   loadClassGraph,
