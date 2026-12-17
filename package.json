@@ -11,7 +11,7 @@
     "build": "./node_modules/.bin/webpack -d",
     "watch": "./node_modules/.bin/webpack -d --watch",
     "prod": "./node_modules/.bin/webpack -p",
-    "start": "nodemon ./server/app.js | tee -a 'server.log'",
+    "start": "nodemon ./server/app.js 2>&1 | tee -a 'server.log'",
     "quick": "npm run build && npm start",
     "test": "jest",
     "test:watch": "jest --watch"
