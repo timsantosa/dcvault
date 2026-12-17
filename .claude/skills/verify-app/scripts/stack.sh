@@ -4,6 +4,7 @@
 #   stack.sh start [backend|metro|all]   start what is not already running (default all)
 #   stack.sh stop  [backend|metro|all]   stop only what this script started
 #   stack.sh status
+#   stack.sh reload                      reload every app connected to Metro (same as pressing r)
 #   stack.sh build-web                   rebuild client/js/react-components.js (after client/react changes)
 #
 # Logs and pids: qa-evidence/.stack/. Something already on a port (e.g. your own `npm start`) is
@@ -81,6 +82,17 @@ status() {
   echo "logs: $STATE"
 }
 
+# Metro reloads apps by broadcasting {method: 'reload'} on its /message websocket.
+reload_apps() {
+  metro_ready || { echo "metro is not running" >&2; exit 1; }
+  ( set +eu; cd "$APP_DIR" && load_nvm && nvm use >/dev/null && node -e "
+    const ws = new (require('ws'))('ws://localhost:8081/message');
+    ws.on('open', () => { ws.send(JSON.stringify({ version: 2, method: 'reload' })); setTimeout(() => ws.close(), 300); });
+    ws.on('close', () => console.log('reload sent to connected apps'));
+    ws.on('error', (e) => { console.error('reload failed: ' + e.message); process.exit(1); });
+  " )
+}
+
 cmd=${1:-status}
 what=${2:-all}
 case "$cmd" in
@@ -93,8 +105,9 @@ case "$cmd" in
     if [[ "$what" == all || "$what" == metro ]]; then stop_one metro; fi
     ;;
   status) status ;;
+  reload) reload_apps ;;
   build-web)
     ( set +eu; cd "$BACKEND_DIR" && load_nvm && nvm use >/dev/null && npm run build 2>&1 | tail -5 )
     ;;
-  *) echo "usage: stack.sh start|stop [backend|metro|all] | status | build-web" >&2; exit 1 ;;
+  *) echo "usage: stack.sh start|stop [backend|metro|all] | status | reload | build-web" >&2; exit 1 ;;
 esac

@@ -63,6 +63,7 @@ If the expected behavior is unclear, ask the user before running. Do not guess w
 ```bash
 $SKILL/scripts/stack.sh start          # backend (Node 16) + Metro (Node 24); reuses anything already running
 $SKILL/scripts/stack.sh status
+$SKILL/scripts/stack.sh reload         # reload every app connected to Metro (same as pressing r)
 $SKILL/scripts/stack.sh build-web      # only if client/react changed (the bundle is gitignored)
 cd dcvault && nvm use && node server/db/seedQaAccounts.js   # create or reset QA accounts
 ```
