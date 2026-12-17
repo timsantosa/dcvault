@@ -66,6 +66,7 @@ async function loadClassRecord(req, res, db) {
 
   return {
     profileId: profileId,
+    firstName: profile.firstName || '',
     grantRows: grantRows,
     allocationRows: allocationRows,
     reservationRows: reservationRows,
@@ -124,9 +125,11 @@ async function getUpcomingClasses(req, res, db) {
         description: session.description,
         note: session.note,
         canceled: session.status === 'canceled',
+        creditCost: session.creditCost,
+        dollarCost: session.dollarCost,
       };
     }).filter((row) => row != null);
-    res.json(Object.assign({ ok: true }, presentUpcomingClasses({
+    res.json(Object.assign({ ok: true, firstName: record.firstName }, presentUpcomingClasses({
       today: today,
       reservations: reservations,
     })));
@@ -207,6 +210,8 @@ async function reservationContext(db, reservations) {
         location: session && session.location ? session.location : null,
         description: session && session.description ? session.description : null,
         note: session && session.note ? session.note : null,
+        creditCost: session ? session.creditCost : null,
+        dollarCost: session ? session.dollarCost : null,
       };
     });
   }

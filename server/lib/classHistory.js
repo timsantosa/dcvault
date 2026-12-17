@@ -89,6 +89,8 @@ function presentUpcomingClasses(input) {
       description: row.description || null,
       note: row.note || null,
       canceled: row.canceled === true,
+      creditCost: row.creditCost == null ? 0 : Number(row.creditCost),
+      dollarCost: row.dollarCost == null || row.dollarCost === '' ? null : Number(row.dollarCost),
     });
   });
   classes.sort((a, b) => {

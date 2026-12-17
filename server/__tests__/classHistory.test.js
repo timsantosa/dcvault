@@ -255,7 +255,7 @@ describe('canViewClassHistory', () => {
 describe('presentUpcomingClasses', () => {
   const rows = [
     { seriesId: 1, occursOn: '2026-11-10', title: 'Past', startTime: '16:00:00', endTime: '18:00:00' },
-    { seriesId: 2, occursOn: '2026-11-17', title: 'Today', startTime: '16:00:00', endTime: '18:00:00', location: 'Gym' },
+    { seriesId: 2, occursOn: '2026-11-17', title: 'Today', startTime: '16:00:00', endTime: '18:00:00', location: 'Gym', creditCost: 2, dollarCost: '25.00' },
     { seriesId: 3, occursOn: '2026-11-17', title: 'Later today', startTime: '18:00:00', endTime: '19:00:00', canceled: true },
     { seriesId: 4, occursOn: '2026-12-02', title: 'Open', startTime: '16:00:00', endTime: '18:00:00', description: 'Vault' },
     { seriesId: 5, occursOn: '2026-11-20', title: '' },
@@ -275,6 +275,8 @@ describe('presentUpcomingClasses', () => {
           description: null,
           note: null,
           canceled: false,
+          creditCost: 2,
+          dollarCost: 25,
         },
         {
           seriesId: 3,
@@ -286,6 +288,8 @@ describe('presentUpcomingClasses', () => {
           description: null,
           note: null,
           canceled: true,
+          creditCost: 0,
+          dollarCost: null,
         },
         {
           seriesId: 4,
@@ -297,9 +301,23 @@ describe('presentUpcomingClasses', () => {
           description: 'Vault',
           note: null,
           canceled: false,
+          creditCost: 0,
+          dollarCost: null,
         },
       ],
     });
+  });
+});
+
+describe('presentUpcomingClasses costs', () => {
+  it.each([
+    [{ creditCost: '2', dollarCost: '25.00' }, 2, 25],
+    [{ creditCost: 0, dollarCost: '0.00' }, 0, 0],
+    [{ creditCost: null, dollarCost: '' }, 0, null],
+  ])('maps %o', (costs, creditCost, dollarCost) => {
+    const row = Object.assign({ seriesId: 1, occursOn: TODAY, title: 'Open' }, costs);
+    const presented = presentUpcomingClasses({ today: TODAY, reservations: [row] }).classes[0];
+    expect([presented.creditCost, presented.dollarCost]).toEqual([creditCost, dollarCost]);
   });
 });
 

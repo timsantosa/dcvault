@@ -488,7 +488,7 @@ Training group is **read-only** for the athlete. Staff change it on **Edit Profi
 
 From your own profile, this is the schedule tab. The schedule stays underneath, so Back returns there. The chip at the top is the selected calendar day’s quarter, the same chip as the schedule. Canceling a row previews that class’s quarter. The row is the schedule row, so a class description shows here too, two lines, above the class note. No description adds no line.
 
-From another athlete’s profile, the same link stays on the team tab. It shows when you can already open their class history: `manage_credits`, or one of your own profiles that is not the selected one and you have `reserve_classes`. That list is their reservations. It does not switch the schedule tab, and it does not offer Reserve or Cancel.
+From another athlete’s profile, the same link stays on the team tab. It shows when you can already open their class history: `manage_credits`, or one of your own profiles that is not the selected one and you have `reserve_classes`. That list is their reservations. It does not switch the schedule tab. With `manage_classes`, each reserved row has **Cancel** on the right (L65): the same confirm as staff cancel on the attendees row (`Cancel Emma's reservation?` / `1 credit is returned. Emma gets a message in Notifications.` / Back, Cancel for Emma), and the athlete gets the L31 message. The row stays, marked `Canceled by staff`, with **Reserve**, the L61 staff reserve with its add-credit step. Reserve puts the row back to Reserved with Cancel. The canceled row is gone on the next load or pull to refresh. A canceled class has no button. Without `manage_classes` the rows have no buttons.
 
 Rows are grouped under sticky day headers in the same form as the schedule (`Tuesday, Dec 2`, and `Today, Tuesday, Dec 2` when the class is today). The header uses the same tint background and accented letters as the schedule. Several classes on one day share that header. The header stays put while that day’s cards scroll. The card starts with the time.
 
@@ -507,6 +507,19 @@ Rows are grouped under sticky day headers in the same form as the schedule (`Tue
 │  4:00–6:00 PM                       │
 │  Open Vault              Reserved   │
 └─────────────────────────────────────┘
+```
+
+Another athlete's list, staff with `manage_classes` (L65):
+
+```
+│  TUESDAY, DEC 2                     │
+│  4:00–6:00 PM                       │
+│  Open Vault              Reserved   │
+│                          [ Cancel ] │
+│                                     │
+│  5:00–5:45 PM                       │
+│  Open Vault     Canceled by staff   │
+│                          [Reserve ] │
 ```
 
 

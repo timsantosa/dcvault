@@ -329,6 +329,8 @@ After a cancel the row stays on screen, marked `Canceled by staff`, with a **Res
 
 A viewer without that permission sees the screen as it is now. The member's own Upcoming classes on the schedule tab is not this item.
 
+**Shipped 2026-12-17.** A canceled class has no button. The confirm's credit line uses the class's listed credit cost, the same as the attendees row.
+
 ---
 
 ## Check-in

@@ -41,10 +41,10 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 20 | [L28](#l28--ask-for-help) | Shipped | Ask for help opens a conversation with DC Vault |
 | 21 | [L63](#l63--active-status-from-credit-grants) | Shipped | Active status reads credit grants for the quarter, staff grants included |
 | 22 | [L64](#l64--hidden-classes-stand-out-for-staff) | Rules written | Hidden badge on the row; month grid marks hidden classes with a × |
-| 23 | [L65](#l65--staff-cancel-from-an-athletes-upcoming-classes) | Rules written | Staff cancel, and undo with Reserve, from an athlete's Upcoming |
+| 23 | [L65](#l65--staff-cancel-from-an-athletes-upcoming-classes) | Shipped | Staff cancel, and undo with Reserve, from an athlete's Upcoming |
 | 24 | [L6](#l6--pole-selection-at-reserve) | Rules written, ask first | A weekday can require poles; the member picks one or more at reserve and can change poles and note until the cutoff |
 
-L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L62, L31, L30, L28, L63, and L64 are done. L65 is next. L6 is last. L6 also covers editing the note after reserve (L5). The website class calendar (L46) is now the first Phase 3 item.
+L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L62, L31, L30, L28, L63, L64, and L65 are done. L6 is next and last. L6 also covers editing the note after reserve (L5). The website class calendar (L46) is now the first Phase 3 item.
 
 ---
 
@@ -274,12 +274,13 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L
 
 ### L65 — Staff cancel from an athlete's Upcoming classes
 
-- [ ] **L65 — Staff cancel from an athlete's Upcoming classes**
+- [x] **L65 — Staff cancel from an athlete's Upcoming classes**
   - Rule: [L65](./CLASS_RESERVATION_LATER_PHASES.md#l65-staff-cancel-from-an-athletes-upcoming-classes). Screen: team tab, `team/[athleteProfileId]/upcoming.tsx`.
   - With `manage_classes`, each reserved row has Cancel. Same confirm and request as staff cancel on the attendees row, so the L31 message is sent. Without it, the screen is unchanged.
   - A canceled row stays, marked `Canceled by staff`, with **Reserve**. Reserve is the L61 staff reserve, including the add-credit step. The row is gone on the next load or pull to refresh.
   - Unit-test what the row shows: reserved with permission, reserved without, canceled by staff, and reserved again.
   - Out of scope: the member's own Upcoming classes, L55, and the next task.
+  - *Completion notes:* 2026-12-17. With `manage_classes`, each reserved row on `team/[athleteProfileId]/upcoming.tsx` has Cancel on the right, the same placement as the schedule row. It opens the attendees confirm and calls the same cancel request, so the credit returns and the L31 message is sent. The row stays as `Canceled by staff` with Reserve, which loads that athlete's credit offer for the date (`getSignupCandidates` with `athleteProfileIds`) and runs the L61 staff reserve, add-credit step included. A canceled class and a row with no series have no button. Reserve also needs `manage_classes`. The upcoming response now has the athlete's `firstName` and each row's `creditCost` and `dollarCost` (the class's listed price, the same number the attendees confirm uses), because the date can be outside the loaded member schedule. Shared pieces pulled out: `components/classes/StaffCancelModal.tsx` (attendees row and Upcoming) and `components/classes/SignupStepModal.tsx` (+ Add Reservation, Walk-in, and Upcoming Reserve). Row state is `upcomingRowAction` in `utils/classes/rosterStaff.ts`. The team tab has no member-schedule provider, so the Calendar tab picks up a cancel made here on its next refresh. Tests: `__tests__/utils/rosterStaff.test.ts`, `__tests__/api/ClassHistoryService.test.ts`, `server/__tests__/classHistory.test.js`. Seen in the app as qa-admin (light and dark) and qa-athlete (Notifications). The next task is L6.
 
 ### L6 — Pole selection at reserve
 
