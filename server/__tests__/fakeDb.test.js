@@ -27,3 +27,18 @@ describe('createFakeDb', () => {
     await expect(db.tables.schema.transaction((t) => t)).resolves.toBe(db.transaction);
   });
 });
+
+describe('createFakeDb — sequelize helpers', () => {
+  it('gives <Table>.sequelize.transaction() a fake transaction with commit and rollback', async () => {
+    const db = createFakeDb();
+    const t = await db.tables.Conversations.sequelize.transaction();
+    expect(t).toBe(db.transaction);
+    await t.commit();
+    expect(db.transaction.commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('exposes Sequelize Op on schema', () => {
+    const { Op } = require('sequelize');
+    expect(createFakeDb().tables.schema.Sequelize.Op).toBe(Op);
+  });
+});

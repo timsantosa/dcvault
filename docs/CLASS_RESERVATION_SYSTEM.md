@@ -490,7 +490,7 @@ An athlete is an **active member** if they have purchased a package for the curr
 - No structured pole-selection system for MVP.
 - Class may include a **note/suggestion field** (e.g., "Bring 14' pole for step 5").
 - Member reservation may include a **free-text note** field (storage TBD in engineering design). In the MVP the note is sent with the reserve request and cannot be changed afterward.
-- **Later:** the member can add or change that note on a reservation they already hold (L5). Also later: structured pole selection (L6), multi-pole preference order (L7), pinned-pole quick-select (L8), and bulk series updates (L9).
+- **Phase 2:** a weekday can require pole selection, and the member can change their poles and note until the reservation cutoff (L6, with L5). Still later: multi-pole preference order (L7), pinned-pole quick-select (L8), and bulk series updates (L9).
 
 
 
@@ -1145,7 +1145,7 @@ Not in the dark launch. The spec is L37 in [CLASS_RESERVATION_LATER_PHASES.md](.
 ### What not to do
 
 - Do not remove or skip Zen Planner / existing Google Calendar behavior until Task 13+ and explicit user approval for full release.
-- Do not implement an item in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) unless it is the current task in [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md), or the user explicitly expands scope. L46 is last. When it is the current task, work through the editor layout with the user before building.
+- Do not implement an item in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) unless it is the current task in [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md), or the user explicitly expands scope. L6 (pole selection) is the last phase 2 task. L46 (website calendar) is the first Phase 3 item. When it is picked up, work through the editor layout with the user before building.
 - Do not commit unless the user asks.
 
 

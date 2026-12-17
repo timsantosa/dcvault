@@ -4,7 +4,7 @@ import waivers from './waivers'
 const $ = window.$
 
 const CATALOG_AUDIENCE_LABELS = {
-  'fly-kids': 'Fly-Kids (7-11) + Camps',
+  'fly-kids': 'Fly-Kids (6-12) + Camps',
   dropin: 'Drop-In',
   adult: 'Adult (21+)',
   plesson: 'Private Lesson',
@@ -67,7 +67,7 @@ const PROCESSING_FEE_RATE = 0.03
 const LABELS = {
   quarter: {spring: 'Spring', summer: 'Summer', fall: 'Fall', winter: 'Winter'},
   group: {
-    'fly-kids': 'Fly-Kids (7-11) + Camps',
+    'fly-kids': 'Fly-Kids (6-12) + Camps',
     'dropin': 'Drop-In',
     'adult': 'Adult (21+)',
     'plesson': 'Private Lesson',
@@ -720,7 +720,7 @@ class SelectPackage extends React.Component {
                 </div>
               ) : (
                 <div>
-                  {this.groupCard('fly-kids', 'Fly-Kids (7-11) + Camps', s.checkedGroup === 'fly-kids', true)}
+                  {this.groupCard('fly-kids', 'Fly-Kids (6-12) + Camps', s.checkedGroup === 'fly-kids', true)}
                   {this.groupCard('dropin', 'Drop-In', s.checkedGroup === 'dropin', s.showDropIn)}
                   {this.groupCard('adult', 'Adult (21+)', s.checkedGroup === 'adult', true)}
                   {this.groupCard('plesson', 'Private Lesson', s.checkedGroup === 'plesson', s.showPrivateLesson)}

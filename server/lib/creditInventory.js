@@ -767,6 +767,7 @@ function isPositiveInteger(value) {
 }
 
 module.exports = {
+  SEASONS,
   seasonOf,
   resolveSeasonWindow,
   buildStaffAddGrant,
@@ -785,4 +786,5 @@ module.exports = {
   creditChip,
   formatHistoryLine,
   lastInclusiveDay,
+  grantOverlaps,
 };

@@ -7,7 +7,7 @@
 **Screens:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
 **Credits:** [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md)
 
-Phase 2 is the items whose **Phase** line is `Phase 2`. Each one is a session in this file, including L46. The skill `next-class-reservation-task` takes the first `[ ]` item, or the L id you name.
+Phase 2 is the items whose **Phase** line is `Phase 2`. Each one is a session in this file. The skill `next-class-reservation-task` takes the first `[ ]` item, or the L id you name.
 
 Work in order. Check off a task by changing `[ ]` to `[x]` and adding a completion note (date and what shipped). Update the L item and the wireframes when the behavior that shipped is different from what they say.
 
@@ -39,12 +39,12 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 18 | [L31](#l31--reservation-canceled-by-staff) | Shipped | Staff cancel posts one Notifications message |
 | 19 | [L30](#l30--notify-coaches-on-reserve) | Shipped | Coaches are told when the flag is on |
 | 20 | [L28](#l28--ask-for-help) | Shipped | Ask for help opens a conversation with DC Vault |
-| 21 | [L63](#l63--active-status-from-credit-grants) | Rules written, one check | Active status reads credit grants for the quarter, staff grants included |
+| 21 | [L63](#l63--active-status-from-credit-grants) | Shipped | Active status reads credit grants for the quarter, staff grants included |
 | 22 | [L64](#l64--hidden-classes-stand-out-for-staff) | Rules written | Hidden badge on the row; month grid uses dots, stars, and rings |
 | 23 | [L65](#l65--staff-cancel-from-an-athletes-upcoming-classes) | Rules written | Staff cancel, and undo with Reserve, from an athlete's Upcoming |
-| 24 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
+| 24 | [L6](#l6--pole-selection-at-reserve) | Rules written, ask first | A weekday can require poles; the member picks one or more at reserve and can change poles and note until the cutoff |
 
-L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L62, L31, L30, and L28 are done. L63 is next. L64 and L65 follow L63. L46 is last. When the skill picks up L46, that session settles the editor layout with the user before anything is built.
+L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L62, L31, L30, L28, and L63 are done. L64 is next, then L65. L6 is last. L6 also covers editing the note after reserve (L5). The website class calendar (L46) is now the first Phase 3 item.
 
 ---
 
@@ -251,7 +251,7 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L
 
 ### L63 — Active status from credit grants
 
-- [ ] **L63 — Active status from credit grants**
+- [x] **L63 — Active status from credit grants**
   - Rule: [L63](./CLASS_RESERVATION_LATER_PHASES.md#l63-active-status-from-credit-grants). Credits: [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md) §3, §4, §10.
   - An athlete is active when a grant covers the current quarter, or `alwaysActiveOverride` is set. Staff grants count. `staff_remove` rows and grants created with quantity 0 do not. A used-up grant still counts.
   - **Check first.** Query whether purchases that make someone active today have no grant. If some do, keep the purchase rule as a second path and name those rows. Ask before dropping it.
@@ -259,6 +259,7 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L
   - Unit-test: a staff grant alone, a purchase grant, a next-quarter grant (not active yet), a grant ended earlier this quarter, a used-up grant, `staff_remove` only, the override, and last January's winter purchase no longer counting in December.
   - Update CREDIT_INVENTORY §10, which says a staff grant alone does not make someone active.
   - Out of scope: configurable season dates (L21), and the next task.
+  - **Done 2026-12-17.** New `server/lib/activeStatus.js` (grant path, plus a separate purchase path with the year fixed, kept because some purchases have no grant). `isAthleteProfileActive` and the rankings `allTime=false` filter both use it. The list filter makes one grant query and one purchase query. `isPurchaseActiveForCurrentYear` is removed. CREDIT_INVENTORY §10 is updated. Tests: `server/__tests__/activeStatus.test.js`, `activeStatus.db.test.js`. Follow-up, not done: the per-profile loops in `messagesUtils`, `polesController`, and `athleteRankingCache` still check one profile at a time (now 2 queries each).
 
 ### L64 — Hidden classes stand out for staff
 
@@ -279,15 +280,22 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L
   - Unit-test what the row shows: reserved with permission, reserved without, canceled by staff, and reserved again.
   - Out of scope: the member's own Upcoming classes, L55, and the next task.
 
-### L46 — Website class calendar
+### L6 — Pole selection at reserve
 
-- [ ] **L46 — Website class calendar**
-  - Rule: [L46](./CLASS_RESERVATION_LATER_PHASES.md#l46-website-class-calendar). This is the last phase 2 task. Pick it up when it is the first unchecked item, or when the user names it.
-  - Coaches need to build classes on the website. The page is a calendar in the style of Google Calendar, and staff add a class from that calendar. It reads and writes the same classes as the app. It does not replace the public Google Calendar (L39).
-  - The website has no app-style permission checks. Limit the page to `isAdmin` until the app permissions are on the website token. Do not build a website permission system for this page.
-  - The editor layout is not written. The first work of this task is to settle that layout with the user. Ask how the calendar and the editor should look. The app class sheet is the source for what a class can store. Do not invent the form, and do not plan or build until the user has agreed to the layout.
-  - Write the agreed layout into L46 and the wireframes. If the calendar is too big for the rest of that session, leave this task unchecked, note the layout, and build from it on the next session. Split extra sessions into this file only after the layout is agreed.
-  - Out of scope: the public Google Calendar (L37, L39), a website permission system, and every item in "Not in this list".
+- [ ] **L6 — Pole selection at reserve**
+  - Rule: [L6](./CLASS_RESERVATION_LATER_PHASES.md#l6-pole-selection-at-reserve), which also covers [L5](./CLASS_RESERVATION_LATER_PHASES.md#l5-update-a-reservation-note). Screens: Flow G (weekday rows), A2 class detail and A3 reserve, the attendees list (F2).
+  - **Class form.** Each weekday row gets a **Require pole selection** switch, off by default. Store it on `classSeriesSlots` beside the L1 weekday location (`requirePoleSelection` BOOLEAN NOT NULL DEFAULT 0), and append the column to `server/db/migrations/class-reservation-v2.mysql`. A one-date edit can override it for that date the same way L1 overrides the place. A class that does not repeat has the same switch for its one date.
+  - **Reserve.** When the date requires it, the member sees a pole form before the reservation is confirmed. At least one pole is required. **Add another pole** adds a row, and a row can be removed. The form says that poles are not guaranteed. The server rejects a member reserve with no pole on a date that requires one.
+  - **Picker.** Reuse the pole selector inside `components/jump/PoleFormView.tsx` (from `JumpHardMetricsView`): pick a DC Vault pole from `usePoleService().getPoles()`, or enter brand, length, and weight. Pull the selector out so the reserve form does not get flex and grip. Do not build a second picker.
+  - **Storage.** A new nullable JSON column `poles` on `classReservations`: an ordered array of `{ poleId?, brand, lengthInches, weight }`, copied at save time so a later catalog edit does not change it. The note stays free text and is not used for poles.
+  - **Note limit.** The note gets a maximum length in the app input and on the server (500 characters unless the user picks another number). `note` is `TEXT` (64 KB), so the column itself is not the limit. The limit keeps notes readable on the attendees list.
+  - **Edit until the cutoff.** On a reservation they hold, the member can change poles and the note until the class's reservation cutoff (`reservationCutoffMinutes`). After the cutoff both are read-only. Removing the last pole on a date that requires one is rejected. This is L5.
+  - **Show.** Class detail shows the selected poles under Note from athlete (L53). The attendees list shows them under the name, for anyone who can open that list.
+  - **Ask once before planning.** (1) Whether a member may enter their own pole, or only DC Vault poles. (2) The exact "not guaranteed" sentence. (3) The note length, if not 500. (4) Whether staff reserve (L61) and walk-in also require a pole. Until the user answers, assume they do not.
+  - A reservation made before the switch was turned on keeps working with no poles. The member can add them until the cutoff.
+  - Unit-test: the flag for a date (weekday, one-date override, off by default), pole list validation (required with none, empty row, several poles, bad shape), the edit window before and after the cutoff, and the note length.
+  - If this does not fit one session, stop and name the smallest manually testable slice (the switch and server rule first, then the app form). Do not start a later task in its place.
+  - Out of scope: ranking poles (L7), a pinned pole (L8), pushing poles across a series (L9), staff editing a member's poles, and the website calendar (L46, Phase 3).
 
 ---
 
@@ -295,8 +303,8 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L
 
 These are in the later-phases doc and are not Phase 2 work:
 
-- Phase 3: L11, L17, L18, L32, L37, L55
-- Phase 4: L4, L5, L6, L7, L8, L22, L33
+- Phase 3: L46 (first), L11, L17, L18, L32, L37, L55
+- Phase 4: L4, L7, L8, L22, L33
 - Phase 5: L20, L21, L34, L35, L39
 - Later phase, still unscheduled: L10, L13, L14, L16, L19, L23, L24, L25, L27, L29, L36, L38, L40, L41, L42, L44, L45
 - Unassigned: L9, L12

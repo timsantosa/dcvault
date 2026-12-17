@@ -237,7 +237,9 @@ Later lesson packs, if the website starts selling them: add `creditPool` (string
 
 ## 10. Active members
 
-Unchanged. An athlete is active for the current quarter when `purchases` has a row for that quarter under the existing `isPurchaseActiveForCurrentYear` rule, or `alwaysActiveOverride` is set. Catalog checkout still writes `purchases`, so a new registration still flips active status. A staff grant alone does not. [L63](./CLASS_RESERVATION_LATER_PHASES.md#l63-active-status-from-credit-grants) (Phase 2) changes this to read grants.
+An athlete is active for the current quarter when a credit grant covers that quarter, or `alwaysActiveOverride` is set ([L63](./CLASS_RESERVATION_LATER_PHASES.md#l63-active-status-from-credit-grants)). A staff grant counts the same as a website purchase. A grant counts when its source is not `staff_remove`, its quantity is null or above 0, and its window overlaps the quarter (§4). A grant ended early still counts while its window overlaps the quarter, and using up every credit does not make the athlete inactive.
+
+Purchases with no grant (the old registration form, and purchases from before this inventory) count through a second, temporary path: a purchase counts when its season, resolved from its `createdAt` with the §4 resolver, is the current quarter. Last January's winter purchase does not count this December. The rule is `server/lib/activeStatus.js`. The purchase path is marked there so it can be removed once every active purchase has a grant.
 
 ---
 

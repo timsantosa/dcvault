@@ -1,5 +1,7 @@
 'use strict';
 
+const { Op } = require('sequelize');
+
 // The one fake `db` for tests of code that calls db.tables.<Table>.<method>(...).
 // Use it in <module>.db.test.js files; keep pure-function tests in <module>.test.js.
 //
@@ -13,6 +15,8 @@
 // Every table and method exists and is a jest.fn. A method not listed resolves to [] when its
 // name starts with findAll or bulkCreate, otherwise to null.
 // db.tables.schema.transaction(fn) calls fn with a fake transaction.
+// db.tables.<Table>.sequelize.transaction() resolves to the same fake transaction (commit/rollback are jest.fn).
+// db.tables.schema.Sequelize.Op is Sequelize's real Op.
 function createFakeDb(results) {
   const given = results || {};
   const tables = {};
@@ -25,6 +29,9 @@ function createFakeDb(results) {
           if (typeof method !== 'string') {
             return undefined;
           }
+          if (method === 'sequelize') {
+            return sequelize;
+          }
           if (!target[method]) {
             target[method] = fakeMethod((given[name] || {})[method], method);
           }
@@ -35,9 +42,17 @@ function createFakeDb(results) {
     return tables[name];
   }
 
-  const transaction = { fake: 'transaction' };
+  const transaction = {
+    fake: 'transaction',
+    commit: jest.fn(() => Promise.resolve()),
+    rollback: jest.fn(() => Promise.resolve()),
+  };
   const schema = {
     transaction: jest.fn((fn) => Promise.resolve(fn(transaction))),
+    Sequelize: { Op: Op },
+  };
+  const sequelize = {
+    transaction: jest.fn(() => Promise.resolve(transaction)),
   };
 
   return {

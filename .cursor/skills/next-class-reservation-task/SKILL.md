@@ -26,13 +26,13 @@ Read these before proposing anything:
 
 The L item wins over the phase 2 task list and over the wireframes. If they disagree, follow the L item and fix the task list. Do not implement an item that is not the current phase 2 task, and do not do the "What not to do" list in §19, unless the user explicitly asks.
 
-If the user named a phase 2 task (for example "L1"), do that task. Otherwise take the first `[ ]` item in the phase 2 doc. A number like "3.1" is a finished §18 task. Do not rebuild it. An L id that is not in the phase 2 doc is a later phase, unassigned, or not being built. Stop.
+If the user named a phase 2 task (for example "L1"), do that task. Otherwise take the first `[ ]` item in the phase 2 doc. A number like "3.1" is a finished §18 task. Do not rebuild it. An L id that is not in the phase 2 doc is a later phase, unassigned, or not being built. Stop. The exception is L46, the first Phase 3 item: do it only when the user names it.
 
 ## 2. Push back before planning
 
 Stop and say so when the task, as written, is not worth building yet:
 
-- It needs a product decision the L item or §16 still leaves open, and guessing would bake the wrong rule in. L30 is one of these: ask where the coach is told, then wait. L46 is the other: when it is the current task, ask the editor layout and wait. Do not invent the form, and do not skip the task.
+- It needs a product decision the L item or §16 still leaves open, and guessing would bake the wrong rule in. L30 is one of these: ask where the coach is told, then wait. L6 asks the open questions listed in its task, then waits. L46 (Phase 3, only when named): ask the editor layout and wait. Do not invent the form, and do not skip the task.
 - It repeats something already shipped, or it is not in the phase 2 task list
 - A straightforward function or existing pattern covers it, and a new framework, layer, or generic "type" system does not
 - It is too big for one session — propose the smallest slice that is still manually testable, and wait. L47 says this explicitly.
@@ -131,4 +131,5 @@ Follow §19 "After completing a task", applied to the phase 2 doc: check off tha
 | L30 | Flow G (the flag is already there). Ask where the notice is delivered before planning. |
 | L28 | Flow K. The L item is the rule. |
 | L54 | No wireframe. CREDIT_INVENTORY.md §5. No member screen. |
-| L46 | No layout yet. This session works through the editor layout with the user. The app class sheet is what a class can store. Do not invent the form. |
+| L6 | Flow G (weekday rows), A2 and A3 (reserve), F2 attendees list. Ask the questions in the task first. |
+| L46 | Phase 3, only when named. No layout yet. This session works through the editor layout with the user. The app class sheet is what a class can store. Do not invent the form. |

@@ -70,14 +70,14 @@ Phase 1 fills the marker only when the selected athlete has a signup. Being a co
 
 ### L46. Website class calendar
 
-**Phase:** Phase 2  
+**Phase:** Phase 3 (the first Phase 3 item; moved from Phase 2 on 2026-12-17)  
 **Ready:** Named only
 
 Coaches need to build classes on the website, not only in the app. The page is a calendar in the style of Google Calendar, and staff add a class from that calendar. It reads and writes the same classes as the app. It is not a second schedule, and it does not replace the public Google Calendar. That cutover is [L39](#l39-public-calendar-and-zen-planner-retirement).
 
 The website has no app-style permission checks. Its JWT already carries `isAdmin`. This page is limited to `isAdmin` until the app permissions are put on that token. Do not build a website permission system as part of this page. `manage_classes` on the web token can replace the `isAdmin` check later without a new calendar.
 
-The editor layout is not specified yet. Do not invent the form. The app class sheet remains the source for what a class can store until that layout is written. The phase 2 task list picks this up last, and that session settles the layout with the user, then writes it here.
+The editor layout is not specified yet. Do not invent the form. The app class sheet remains the source for what a class can store until that layout is written. The first Phase 3 session settles the layout with the user, then writes it here.
 
 ### L47. Schedule window follows the calendar
 
@@ -226,10 +226,10 @@ The wireframes say an open ring means not reserved and a filled dot means reserv
 
 ### L5. Update a reservation note
 
-**Phase:** Phase 4  
+**Phase:** Phase 2 (built with [L6](#l6-pole-selection-at-reserve); moved from Phase 4 on 2026-12-17)  
 **Ready:** Rules written
 
-After reserving, the member can add or change the free-text note on that reservation. Phase 1 accepts the note on the reserve request and does not allow a later edit. The note stays free text. Showing the saved note, without editing it, is [L53](#l53-show-the-reservation-note).
+After reserving, the member can add or change the free-text note on that reservation until the class's reservation cutoff. After the cutoff it is read-only. Phase 1 accepts the note on the reserve request and does not allow a later edit. The note stays free text, with a maximum length checked in the app and on the server (500 characters unless the user picks another number). Showing the saved note, without editing it, is [L53](#l53-show-the-reservation-note).
 
 ### L53. Show the reservation note
 
@@ -244,26 +244,36 @@ Before reserve, the optional note field stays editable, which it already is. An 
 
 Shipped 2026-11-30. Class detail and the attendees list show the saved note. A blank note adds no line. The agenda row still shows the class note only.
 
-### L6. Structured pole selection
+### L6. Pole selection at reserve
 
-**Phase:** Phase 4  
-**Ready:** Named only
+**Phase:** Phase 2 (the last Phase 2 task; moved from Phase 4 on 2026-12-17)  
+**Ready:** Rules written. A few details are asked once before planning (see the phase 2 task).
 
-The member picks a pole instead of typing a note. Phase 1 is the free-text note in [L5](#l5-update-a-reservation-note). No pole catalog, no required-versus-optional rule, and no link to the pole already stored on the profile were specified.
+Some locations need to know which poles an athlete wants, and some do not. So the rule is per weekday, like the weekday location in [L1](#l1-per-weekday-location).
+
+- **Class form.** Each weekday row has a **Require pole selection** switch, off by default. A one-date edit can override it for that date. A class that does not repeat has the same switch for its one date.
+- **Reserve.** On a date that requires it, the member fills a pole form before the reservation is confirmed. At least one pole is required, and **Add another pole** adds more. The form says that poles are not guaranteed. The server rejects a member reserve with no pole on such a date.
+- **Picker.** The pole selector from the jump hard-metrics form: a DC Vault pole from the pole catalog, or brand, length, and weight. Flex and grip are not part of it.
+- **Storage.** Poles are their own field on the reservation, an ordered list copied at save time. They are not written into the note.
+- **Edit.** The member can change the poles and the note ([L5](#l5-update-a-reservation-note)) until the reservation cutoff. A date that requires poles keeps at least one.
+- **Show.** Class detail shows the poles under Note from athlete ([L53](#l53-show-the-reservation-note)). The attendees list shows them under the name.
+- A reservation made before the switch was turned on still stands with no poles. The member can add them until the cutoff.
+
+Not covered: ranking ([L7](#l7-multi-pole-preference-order)), a pinned pole ([L8](#l8-pinned-pole-quick-select)), series-wide updates ([L9](#l9-bulk-series-updates)), and staff editing a member's poles.
 
 ### L7. Multi-pole preference order
 
 **Phase:** Phase 4  
 **Ready:** Named only
 
-The member ranks more than one pole. Depends on a structured selection ([L6](#l6-structured-pole-selection)). No ranking rules were written.
+The member ranks more than one pole. [L6](#l6-pole-selection-at-reserve) already allows several poles in the order added. It does not treat that order as a ranking. No ranking rules were written.
 
 ### L8. Pinned-pole quick-select
 
 **Phase:** Phase 4  
 **Ready:** Named only
 
-A saved pole the member can apply in one tap. Depends on [L6](#l6-structured-pole-selection). No pin rules were written.
+A saved pole the member can apply in one tap. Depends on [L6](#l6-pole-selection-at-reserve). No pin rules were written.
 
 ### L9. Bulk series updates
 
@@ -483,7 +493,7 @@ Shipped 2026-12-13. Packages have no training group setting. Purchases from the 
 ### L63. Active status from credit grants
 
 **Phase:** Phase 2  
-**Ready:** Rules written, one check
+**Ready:** Shipped
 
 An athlete is active for the current quarter when a credit grant covers that quarter, or `alwaysActiveOverride` is set. A staff grant counts the same as a website purchase, so someone given credits without buying them is active.
 
@@ -492,6 +502,8 @@ A grant counts when its source is not `staff_remove`, its quantity is null (unli
 Today's rule reads `purchases` only. An athlete is active when their latest purchase row has `quarter` equal to the current season name, and the purchase was created this calendar year (in winter, this year or last year). There is no buffer before or after the quarter: on March 1 a winter purchase stops counting. A purchase for next quarter does not count until that quarter starts. Because only the season name and the year are checked, last January's winter purchase also counts this December. The same rule is written twice: `isAthleteProfileActive` in `server/utils/rankingUtils.js`, and the list filter in `athletesController.js`.
 
 **Check first.** Whether every purchase row that should count also has a grant. Purchases from before the credit inventory, or from the old hard-coded registration form, may have none. If some do not, keep the purchase rule as a second way to be active, and say which rows need it.
+
+Shipped 2026-12-17. The check found purchases with no grant (on the local database, 3 of the 5 athletes active by purchase, one of them a current winter purchase from the old form). The purchase rule stays as a second path with the year fixed: a purchase counts when its season, resolved from its `createdAt` with the §4 window resolver, is the current quarter, so last January's winter purchase no longer counts in December and a purchase bought ahead counts once its quarter starts. Any matching purchase counts, not only the latest. That path is kept separate in `server/lib/activeStatus.js` so it can be removed once every active purchase has a grant. Both old copies of the rule now call that module, and the rankings list loads grants and purchases for the quarter in one query each.
 
 ### L27. History export
 

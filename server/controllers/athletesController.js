@@ -6,12 +6,12 @@ const {
   getPersonalBestForVaultScope,
   sortProfilesByPR,
   isAthleteProfileActive,
-  isPurchaseActiveForCurrentYear,
   assignRanksWithTies,
   cloneProfilesForRanking,
   filterPersonalRecordsForRanking,
 } = require('../utils/rankingUtils');
 const { hasPermission, ownsAthleteProfileOrHasPermission } = require('../lib/permissions');
+const { activeAthleteIds, loadQuarterActivity } = require('../lib/activeStatus');
 const NotificationUtils = require('../utils/notificationUtils');
 const {
   trainingGroupsByProfileId,
@@ -749,7 +749,7 @@ const getRankedProfiles = async (req, res, db) => {
     }
 
     // Helper function to build base where clause (without search filters)
-    const buildBaseWhereClause = (athleteActiveStatus) => {
+    const buildBaseWhereClause = (activeIds) => {
       const baseWhereClause = {};
       if (gender) {
         baseWhereClause.gender = gender;
@@ -761,7 +761,7 @@ const getRankedProfiles = async (req, res, db) => {
             { alwaysActiveOverride: true },
             {
               athleteId: {
-                [db.tables.schema.Sequelize.Op.in]: Array.from(athleteActiveStatus.keys())
+                [db.tables.schema.Sequelize.Op.in]: Array.from(activeIds)
               }
             }
           ]
@@ -771,41 +771,11 @@ const getRankedProfiles = async (req, res, db) => {
       return baseWhereClause;
     };
 
-    // Only query purchases and add active status conditions if not requesting all time
-    let athleteActiveStatus = new Map();
-    if (!allTime) {
-      // Get current quarter info
-      const currentQuarter = helpers.getCurrentQuarter();
-      const currentYear = new Date().getFullYear();
-
-      // Get all purchases for the current quarter
-      const purchases = await db.tables.Purchases.findAll({
-        where: {
-          quarter: currentQuarter
-        }
-      });
-
-      // TODO: maybe get rid of this map and instead find distinct latest purchases for each athlete in sql?
-      // Create a map of athleteId to active status
-      // Group by athleteId and keep only the latest purchase for each athlete
-      const latestPurchasesByAthlete = new Map();
-      purchases.forEach(purchase => {
-        const existing = latestPurchasesByAthlete.get(purchase.athleteId);
-        if (!existing || new Date(purchase.createdAt) > new Date(existing.createdAt)) {
-          latestPurchasesByAthlete.set(purchase.athleteId, purchase);
-        }
-      });
-
-      // Check if each latest purchase is active for current year
-      latestPurchasesByAthlete.forEach((purchase, athleteId) => {
-        if (isPurchaseActiveForCurrentYear(purchase, currentQuarter, currentYear)) {
-          athleteActiveStatus.set(athleteId, true);
-        }
-      });
-    }
+    // Active filter (L63): one grant query and one purchase query for the quarter.
+    const activeIds = allTime ? new Set() : activeAthleteIds(await loadQuarterActivity(db, new Date()));
 
     // Build base where clause
-    const baseWhereClause = buildBaseWhereClause(athleteActiveStatus);
+    const baseWhereClause = buildBaseWhereClause(activeIds);
 
     let whereClause = { ...baseWhereClause };
     if (search) {
@@ -899,7 +869,7 @@ const getRankedProfiles = async (req, res, db) => {
 
       // Determine active status
       const isActiveMember = profile.alwaysActiveOverride || 
-                      (profile.athleteId && athleteActiveStatus.get(profile.athleteId));
+                      (profile.athleteId && activeIds.has(profile.athleteId));
 
       // Get medal counts for this profile
       const medalCounts = medalCountsMap.get(profile.id) || { gold: 0, silver: 0, bronze: 0 };
