@@ -97,6 +97,7 @@ Class-type color stays on the **list rows**. The month grid uses a **different**
 | ------ | ---------------------------------------------------- |
 | Filled dot in the class color | This athlete has a reservation for that class color |
 | Open ring in the class color | That class is on the day, and this athlete has not reserved |
+| × in the class color | A hidden class in that color that this athlete has not reserved. Staff only (L64) |
 | (none) | No classes                                           |
 
 A day can show one marker per class color. Two classes that share a color share a marker, and a reservation fills it. A class with no color uses the app tint. The row’s left bar uses the same color.
@@ -180,7 +181,7 @@ Day headers use the theme tint as the background and accented text for the lette
   - **Remaining** = unused credits of grants that overlap that quarter.
   - **Reserved** = upcoming spots in that quarter.
   - **Expiring** = how many of those remaining credits expire on the soonest date (`4 expire Sep 30`), not just the date.
-- Month markers use the class color. An open ring means the class is that day and Emma has not reserved. A filled dot means she has a reservation in that color. The row’s left bar uses the same color. The markers stay dots only.
+- Month markers use the class color, one per color. An open ring means the class is that day and Emma has not reserved. A filled dot means she has a reservation in that color. Staff also get a × for a hidden class they have not reserved, beside the ring when the same color has a published class too. A reserved hidden class is a filled dot. Members never see a ×. The row’s left bar uses the same color.
 - The class description shows under the place, two lines, and a longer description is cut off. No description adds no line. The class note stays under the description when one is set.
 - Each class names the quarter of its date, under the title. Two classes on the same day share that name, such as `Summer 2026`. The month grid does not show it.
 - Past classes stay in the same list, dimmed — no toggle.
@@ -689,14 +690,14 @@ Going negative so the next purchase pays it back is **not decided**. It is parke
 │  Emma · Open / All Ages      [▾]    │
 │  ...same member calendar...         │
 │                                     │
-│  Staff also see hidden classes      │
-│  marked “Hidden from members”.      │
+│  Staff also see hidden classes,     │
+│  with a [👁̸ Hidden] badge.           │
 │  Canceled classes stay on the list  │
 │  marked Canceled.                   │
 └─────────────────────────────────────┘
 ```
 
-Hidden classes appear for staff so they can edit them; members never see them.
+Hidden classes appear for staff so they can edit them; members never see them. A hidden class shows an amber `Hidden` badge with an eye-off icon beside its title, on past rows too, in Upcoming classes, and under the title on class detail (L64). The month grid marks it with a ×.
 
 ### G2. Create class — main sheet
 

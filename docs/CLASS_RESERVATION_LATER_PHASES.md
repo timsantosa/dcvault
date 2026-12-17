@@ -220,6 +220,8 @@ A reserved hidden class shows the star. A day can show a dot and a ring in the s
 
 The wireframes say an open ring means not reserved and a filled dot means reserved (Flow A). This item replaces that.
 
+Shipped 2026-12-17, with a change to the markers above: a star was too small to tell from a dot, so reserved stays a filled dot and not reserved stays an open ring, as before. A hidden class this athlete has not reserved shows a × in the class color, beside the ring when the color also has a published class. A reserved hidden class is a filled dot. The badge is amber (the `warning` palette keys).
+
 ---
 
 ## Reservations and poles

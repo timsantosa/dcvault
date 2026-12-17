@@ -40,11 +40,11 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 19 | [L30](#l30--notify-coaches-on-reserve) | Shipped | Coaches are told when the flag is on |
 | 20 | [L28](#l28--ask-for-help) | Shipped | Ask for help opens a conversation with DC Vault |
 | 21 | [L63](#l63--active-status-from-credit-grants) | Shipped | Active status reads credit grants for the quarter, staff grants included |
-| 22 | [L64](#l64--hidden-classes-stand-out-for-staff) | Rules written | Hidden badge on the row; month grid uses dots, stars, and rings |
+| 22 | [L64](#l64--hidden-classes-stand-out-for-staff) | Rules written | Hidden badge on the row; month grid marks hidden classes with a × |
 | 23 | [L65](#l65--staff-cancel-from-an-athletes-upcoming-classes) | Rules written | Staff cancel, and undo with Reserve, from an athlete's Upcoming |
 | 24 | [L6](#l6--pole-selection-at-reserve) | Rules written, ask first | A weekday can require poles; the member picks one or more at reserve and can change poles and note until the cutoff |
 
-L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L62, L31, L30, L28, and L63 are done. L64 is next, then L65. L6 is last. L6 also covers editing the note after reserve (L5). The website class calendar (L46) is now the first Phase 3 item.
+L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L62, L31, L30, L28, L63, and L64 are done. L65 is next. L6 is last. L6 also covers editing the note after reserve (L5). The website class calendar (L46) is now the first Phase 3 item.
 
 ---
 
@@ -263,13 +263,14 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L
 
 ### L64 — Hidden classes stand out for staff
 
-- [ ] **L64 — Hidden classes stand out for staff**
+- [x] **L64 — Hidden classes stand out for staff**
   - Rule: [L64](./CLASS_RESERVATION_LATER_PHASES.md#l64-hidden-classes-stand-out-for-staff). Screens: Flow A agenda and month grid, class detail, Upcoming classes.
   - A hidden class row shows a `Hidden` badge with an eye-off icon beside the title, past or not. Class detail shows it too. It replaces the `Hidden from members` line in `ClassScheduledEventRow`.
   - Month markers: filled dot is not reserved, star is reserved, open ring is hidden. A reserved hidden class is a star. `dayMarkers` in `utils/classes/memberSchedule.ts` keeps a dot and a ring apart when one color has both.
   - Unit-test `dayMarkers`: unreserved, reserved, hidden, reserved hidden, and a published and a hidden class in one color on one day.
   - Update Flow A in the wireframes, which still says ring is not reserved and dot is reserved.
   - Out of scope: the website calendar (L46), and the next task.
+  - *Completion notes:* 2026-12-17. Asked first: the badge uses the `warning` / `warningBackground` palette keys (amber pill, both modes), and markers stay one per color. New `components/classes/HiddenBadge.tsx` (eye-off icon + `Hidden`) sits beside the title in `ClassScheduledEventRow` (schedule and Upcoming, past rows too) and under the heading on class detail. Both `Hidden from members` lines are gone. `dayMarkers` returns `{ color, kind: 'reserved' | 'open' | 'hidden' }`: per color one hollow ring, filled when any class in that color is reserved, plus one × when that color has an unreserved hidden class. A reserved hidden class is a filled dot. Follow-up the same day: a star for reserved was tried and dropped (too small to tell from a dot, client feedback), so reserved and not reserved stay filled dot and open ring. Eye-off, vertical and horizontal lines were tried for hidden; the client picked an 11pt × (Ionicons `close`) in a fixed 11pt box with a matching line height, so the glyph is not clipped and centers on the dots. App only. Seen in the app as qa-admin and qa-athlete, light and dark. The next task is L65.
 
 ### L65 — Staff cancel from an athlete's Upcoming classes
 
