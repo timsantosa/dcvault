@@ -1,7 +1,7 @@
 # Class Reservation — Later Phases
 
 **Status:** Phases filled in 2026-11-22. `unassigned` still needs a phase.  
-**Last updated:** 2026-12-06  
+**Last updated:** 2026-12-16  
 **Phase 1 (dark launch):** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
 **Phase 2 sessions:** [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md) — build order for the `Phase 2` items. This file stays the rule.  
 **Screens for phase 1:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
@@ -201,6 +201,25 @@ Schedule day headers use the theme tint as the background and accented text for 
 
 Shipped 2026-12-06. The schedule and both Upcoming lists use that header. The hairline under it uses the same letter color.
 
+### L64. Hidden classes stand out for staff
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+Staff who can see hidden classes need to tell them apart from the published schedule at a glance. Today the agenda row adds a small `Hidden from members` line, and past rows are dimmed. Dimming is already taken by past days, so hidden cannot use it.
+
+The agenda row for a hidden class shows a `Hidden` badge with an eye-off icon beside the title, in a color that does not depend on the class color. It shows on a past row too. Class detail shows the same badge. Upcoming classes uses the same row.
+
+The month grid changes its markers:
+
+- A filled dot in the class color is a class this athlete has not reserved.
+- A star in the class color is a class this athlete has reserved.
+- An open ring in the class color is a hidden class. Only people who can see hidden classes get one.
+
+A reserved hidden class shows the star. A day can show a dot and a ring in the same color when it has a published and a hidden class in that color. Members never see a ring, because hidden classes are not in their payload.
+
+The wireframes say an open ring means not reserved and a filled dot means reserved (Flow A). This item replaces that.
+
 ---
 
 ## Reservations and poles
@@ -286,6 +305,17 @@ Staff with `manage_classes` add a reservation for another athlete from the atten
 The reservation cutoff, a full class, and group or age eligibility do not reject this signup. A hidden class is allowed. A canceled class, a view-only class, someone already on that date, and a profile with no linked athlete are rejected. A dollar class confirms the price and is not charged.
 
 This is not [L12](#l12-override-reservation-cutoff-or-eligibility). L12 stays unassigned. There is no separate override step and no audit log.
+
+### L65. Staff cancel from an athlete's Upcoming classes
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+The team tab's Upcoming classes for one athlete is read-only. When the viewer may cancel that athlete's reservation (`manage_classes`, the same rule as staff cancel on the attendees row), each reserved row has a Cancel button. It uses the same confirm and the same request as staff cancel on the attendees row: the credit returns, the cutoff does not block it, and the athlete gets the [L31](#l31-reservation-canceled-by-staff) message.
+
+After a cancel the row stays on screen, marked `Canceled by staff`, with a **Reserve** button in case the cancel was a mistake. Reserve uses the [L61](#l61-coach-reserves-for-another-athlete) staff reserve, so it spends a credit again, skips the cutoff, full, and eligibility checks, and uses the add-credit step on a shortfall. The row leaves the list on the next load: leaving the screen and coming back, or pull to refresh.
+
+A viewer without that permission sees the screen as it is now. The member's own Upcoming classes on the schedule tab is not this item.
 
 ---
 
@@ -449,6 +479,19 @@ Shipped 2026-12-01. The admin membership cell shows the current package name and
 A catalog purchase adds training groups by its package group: Fly Kids adds Fly Kids and Open / All Ages, and every other group adds Open / All Ages. The mapping is hard-coded in `server/lib/purchaseTrainingGroups.js`. Those groups are added to the athlete’s profile when a profile is already linked, when a profile is created or linked to that athlete, and when a profile is auto-linked to the matching athlete. Creating a profile also saves Open / All Ages. A profile that still has no groups counts as Open / All Ages for eligibility, and that fallback is not saved. Groups already on the profile stay. A member only receives purchase groups from an athlete on their own account.
 
 Shipped 2026-12-13. Packages have no training group setting. Purchases from the old hard-coded registration form add no groups.
+
+### L63. Active status from credit grants
+
+**Phase:** Phase 2  
+**Ready:** Rules written, one check
+
+An athlete is active for the current quarter when a credit grant covers that quarter, or `alwaysActiveOverride` is set. A staff grant counts the same as a website purchase, so someone given credits without buying them is active.
+
+A grant counts when its source is not `staff_remove`, its quantity is null (unlimited) or above 0, and its window overlaps the current quarter (§4 of [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md)). A grant ended early still counts if its window still overlaps the quarter. Using up every credit does not make the athlete inactive. The quarter is `getCurrentQuarter`'s clock, the same as credit windows.
+
+Today's rule reads `purchases` only. An athlete is active when their latest purchase row has `quarter` equal to the current season name, and the purchase was created this calendar year (in winter, this year or last year). There is no buffer before or after the quarter: on March 1 a winter purchase stops counting. A purchase for next quarter does not count until that quarter starts. Because only the season name and the year are checked, last January's winter purchase also counts this December. The same rule is written twice: `isAthleteProfileActive` in `server/utils/rankingUtils.js`, and the list filter in `athletesController.js`.
+
+**Check first.** Whether every purchase row that should count also has a grant. Purchases from before the credit inventory, or from the old hard-coded registration form, may have none. If some do not, keep the purchase rule as a second way to be active, and say which rows need it.
 
 ### L27. History export
 

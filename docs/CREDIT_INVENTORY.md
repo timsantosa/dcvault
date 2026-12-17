@@ -237,7 +237,7 @@ Later lesson packs, if the website starts selling them: add `creditPool` (string
 
 ## 10. Active members
 
-Unchanged. An athlete is active for the current quarter when `purchases` has a row for that quarter under the existing `isPurchaseActiveForCurrentYear` rule, or `alwaysActiveOverride` is set. Catalog checkout still writes `purchases`, so a new registration still flips active status. A staff grant alone does not.
+Unchanged. An athlete is active for the current quarter when `purchases` has a row for that quarter under the existing `isPurchaseActiveForCurrentYear` rule, or `alwaysActiveOverride` is set. Catalog checkout still writes `purchases`, so a new registration still flips active status. A staff grant alone does not. [L63](./CLASS_RESERVATION_LATER_PHASES.md#l63-active-status-from-credit-grants) (Phase 2) changes this to read grants.
 
 ---
 

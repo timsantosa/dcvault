@@ -39,9 +39,12 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 18 | [L31](#l31--reservation-canceled-by-staff) | Shipped | Staff cancel posts one Notifications message |
 | 19 | [L30](#l30--notify-coaches-on-reserve) | Rules written, one question | Coaches are told when the flag is on |
 | 20 | [L28](#l28--message-a-coach-on-the-class) | Rules written | Member picks a coach and opens a normal conversation |
-| 21 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
+| 21 | [L63](#l63--active-status-from-credit-grants) | Rules written, one check | Active status reads credit grants for the quarter, staff grants included |
+| 22 | [L64](#l64--hidden-classes-stand-out-for-staff) | Rules written | Hidden badge on the row; month grid uses dots, stars, and rings |
+| 23 | [L65](#l65--staff-cancel-from-an-athletes-upcoming-classes) | Rules written | Staff cancel, and undo with Reserve, from an athlete's Upcoming |
+| 24 | [L46](#l46--website-class-calendar) | Named only | Work through the website editor layout, then build |
 
-L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, and L62 are done. L31 is next. L46 is last. The skill picks it up, and that session settles the editor layout with the user before anything is built.
+L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L62, and L31 are done. L30 is next. L63, L64, and L65 follow L28. L46 is last. When the skill picks up L46, that session settles the editor layout with the user before anything is built.
 
 ---
 
@@ -244,6 +247,36 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, a
   - The coach list is the series coaches, unless that date has its own list. An empty coach list has no one to pick.
   - Reuse the existing conversation. Do not add a messaging system.
   - Out of scope: L30’s automatic notice, replying inside Notifications, and the next task.
+
+### L63 — Active status from credit grants
+
+- [ ] **L63 — Active status from credit grants**
+  - Rule: [L63](./CLASS_RESERVATION_LATER_PHASES.md#l63-active-status-from-credit-grants). Credits: [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md) §3, §4, §10.
+  - An athlete is active when a grant covers the current quarter, or `alwaysActiveOverride` is set. Staff grants count. `staff_remove` rows and grants created with quantity 0 do not. A used-up grant still counts.
+  - **Check first.** Query whether purchases that make someone active today have no grant. If some do, keep the purchase rule as a second path and name those rows. Ask before dropping it.
+  - Replace both copies of the rule (`isAthleteProfileActive` in `server/utils/rankingUtils.js`, and the `allTime` filter in `athletesController.js`) with one pure function in `server/lib/`. The list filter loads grants for the quarter in one query, not one per athlete.
+  - Unit-test: a staff grant alone, a purchase grant, a next-quarter grant (not active yet), a grant ended earlier this quarter, a used-up grant, `staff_remove` only, the override, and last January's winter purchase no longer counting in December.
+  - Update CREDIT_INVENTORY §10, which says a staff grant alone does not make someone active.
+  - Out of scope: configurable season dates (L21), and the next task.
+
+### L64 — Hidden classes stand out for staff
+
+- [ ] **L64 — Hidden classes stand out for staff**
+  - Rule: [L64](./CLASS_RESERVATION_LATER_PHASES.md#l64-hidden-classes-stand-out-for-staff). Screens: Flow A agenda and month grid, class detail, Upcoming classes.
+  - A hidden class row shows a `Hidden` badge with an eye-off icon beside the title, past or not. Class detail shows it too. It replaces the `Hidden from members` line in `ClassScheduledEventRow`.
+  - Month markers: filled dot is not reserved, star is reserved, open ring is hidden. A reserved hidden class is a star. `dayMarkers` in `utils/classes/memberSchedule.ts` keeps a dot and a ring apart when one color has both.
+  - Unit-test `dayMarkers`: unreserved, reserved, hidden, reserved hidden, and a published and a hidden class in one color on one day.
+  - Update Flow A in the wireframes, which still says ring is not reserved and dot is reserved.
+  - Out of scope: the website calendar (L46), and the next task.
+
+### L65 — Staff cancel from an athlete's Upcoming classes
+
+- [ ] **L65 — Staff cancel from an athlete's Upcoming classes**
+  - Rule: [L65](./CLASS_RESERVATION_LATER_PHASES.md#l65-staff-cancel-from-an-athletes-upcoming-classes). Screen: team tab, `team/[athleteProfileId]/upcoming.tsx`.
+  - With `manage_classes`, each reserved row has Cancel. Same confirm and request as staff cancel on the attendees row, so the L31 message is sent. Without it, the screen is unchanged.
+  - A canceled row stays, marked `Canceled by staff`, with **Reserve**. Reserve is the L61 staff reserve, including the add-credit step. The row is gone on the next load or pull to refresh.
+  - Unit-test what the row shows: reserved with permission, reserved without, canceled by staff, and reserved again.
+  - Out of scope: the member's own Upcoming classes, L55, and the next task.
 
 ### L46 — Website class calendar
 
