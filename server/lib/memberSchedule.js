@@ -6,6 +6,7 @@
 const { isoDay, day } = require('./dates');
 const { creditChip, quarterSpan, grantBalance } = require('./creditInventory');
 const { eligibilityReason } = require('./eligibility');
+const { reservationEditBlock } = require('./reservations');
 
 const TIME_ZONE = 'America/New_York';
 const DAYS_BEHIND = 14;
@@ -142,6 +143,11 @@ function presentSession(session, grants, now, allocations, signup, notEligible) 
     eligibilityReason: block === NOT_ELIGIBLE ? notEligible : null,
     cancellationNote: cancellationNote(session, reserved),
     cancellationBlock: cancellationBlock(session, now, reserved),
+    canEditReservation: reserved && reservationEditBlock({
+      session: session,
+      classStart: classStartInstant(session.occursOn, session.startTime),
+      now: now,
+    }) === null,
     reserved: reserved,
     attendance: attendanceMark(session, signup, nyDateString(now)),
     hidden: isOff(session.visible),

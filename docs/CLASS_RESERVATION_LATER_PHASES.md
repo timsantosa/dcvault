@@ -1,7 +1,7 @@
 # Class Reservation — Later Phases
 
 **Status:** Phases filled in 2026-11-22. `unassigned` still needs a phase.  
-**Last updated:** 2026-12-17  
+**Last updated:** 2026-12-26  
 **Phase 1 (dark launch):** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
 **Phase 2 sessions:** [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md) — build order for the `Phase 2` items. This file stays the rule.  
 **Screens for phase 1:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
@@ -233,7 +233,7 @@ Shipped 2026-12-17, with a change to the markers above: a star was too small to 
 
 After reserving, the member can add or change the free-text note on that reservation until the class's reservation cutoff. After the cutoff it is read-only. Phase 1 accepts the note on the reserve request and does not allow a later edit. The note stays free text, with a maximum length checked in the app and on the server (500 characters unless the user picks another number). Showing the saved note, without editing it, is [L53](#l53-show-the-reservation-note).
 
-The server already caps the note at 500 characters at reserve (`NOTE_LIMIT`). Not built yet: the edit itself and the app input's limit. It is session 2 of L6.
+Shipped 2026-12-26 as session 2 of L6. Class detail opens **Edit reservation**, which changes the note and the poles together. The limit is 500 characters in the app and on the server. A canceled or view-only class is read-only.
 
 ### L53. Show the reservation note
 
@@ -274,7 +274,7 @@ Decided 2026-12-17:
 - A class that does not repeat keeps its switch on the series; a repeating class keeps it on each weekday row.
 - The note limit stays 500 characters.
 
-Session 1 shipped 2026-12-17: the switch (weekday, one date, a class that does not repeat), poles at reserve for members and staff, and poles on class detail and the attendees list. Editing poles and the note until the cutoff ([L5](#l5-update-a-reservation-note)) is session 2.
+Session 1 shipped 2026-12-17: the switch (weekday, one date, a class that does not repeat), poles at reserve for members and staff, and poles on class detail and the attendees list. Session 2 shipped 2026-12-26: editing poles and the note until the cutoff ([L5](#l5-update-a-reservation-note)). A reservation that never had poles can still change only its note on a date that requires them; once it has poles, the last one stays.
 
 ### L7. Multi-pole preference order
 

@@ -125,6 +125,51 @@ function decideMemberCancel(input) {
   return { ok: true };
 }
 
+// Why the note and poles on a held reservation are read-only, or null while the
+// member may still change them. Uses the reservation cutoff, not the
+// cancellation cutoff.
+function reservationEditBlock(input) {
+  const session = input.session;
+  if (session.status === 'canceled') {
+    return 'Canceled';
+  }
+  if (isOff(session.isReservable)) {
+    return 'View only';
+  }
+  const cutoffMinutes = Number(session.reservationCutoffMinutes);
+  if (input.now.getTime() >= input.classStart.getTime() - cutoffMinutes * 60 * 1000) {
+    return closedMessage('Reservations closed', cutoffMinutes);
+  }
+  return null;
+}
+
+// Whether a member may replace the note and poles on their reservation. Input:
+// reservation (null when they have none), session, note, poles, and Date
+// instants now and classStart. Returns { ok:true, note, poles } or
+// { ok:false, status, message }. On a date with requirePoleSelection the last
+// pole cannot be removed. A reservation that never had poles still stands, so
+// its note can change without adding one.
+function decideReservationEdit(input) {
+  if (!input.reservation) {
+    return reject(404, 'Reservation not found.');
+  }
+  const block = reservationEditBlock(input);
+  if (block) {
+    return reject(409, block);
+  }
+  const note = readNote(input.note);
+  if (!note.ok) {
+    return note;
+  }
+  const saved = input.reservation.poles;
+  const hasPoles = Array.isArray(saved) && saved.length > 0;
+  const poles = readPoles(input.poles, input.session.requirePoleSelection === true && hasPoles);
+  if (!poles.ok) {
+    return poles;
+  }
+  return { ok: true, note: note.value, poles: poles.value };
+}
+
 // What a class save does to existing signups. before and after are class
 // graphs (series, slots, occurrences). reservationDates are the YYYY-MM-DD
 // dates members are signed up for. Returns { moves, removals, pauses, resumes }.
@@ -470,6 +515,8 @@ module.exports = {
   readPoles,
   cancelAccess,
   decideMemberCancel,
+  reservationEditBlock,
+  decideReservationEdit,
   reservationEffects,
   reallocatePaused,
   sessionOnDate,

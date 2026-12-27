@@ -11,6 +11,7 @@ const {
   decideStaffReserve,
   cancelAccess,
   decideMemberCancel,
+  decideReservationEdit,
   sessionOnDate,
 } = require('../../lib/reservations');
 const { loadClassGraph, sendClassNotices } = require('./classesController');
@@ -172,6 +173,59 @@ async function reserveForAthlete(req, res, db) {
     await sendCoachReserveNotices(db, req.user, profile, session);
   } catch (error) {
     sendError(res, error, 'Error in reserveForAthlete:');
+  }
+}
+
+// Replaces the note and poles on the caller's own reservation. The credit hold,
+// payment status, and spot do not change.
+async function updateReservation(req, res, db) {
+  try {
+    const parsed = readTarget(req.body, true);
+    if (!parsed.ok) {
+      return res.status(400).json({ ok: false, message: parsed.message });
+    }
+    const userId = callerId(req);
+    if (!userId) {
+      return res.status(401).json({ ok: false, message: 'Unauthorized' });
+    }
+    const profile = await db.tables.AthleteProfiles.findOne({
+      where: { id: parsed.athleteProfileId, userId: userId },
+    });
+    if (!profile) {
+      return res.status(404).json({ ok: false, message: 'Athlete profile not found.' });
+    }
+
+    await db.tables.schema.transaction(async (transaction) => {
+      const session = await lockedSession(db, parsed.seriesId, parsed.occursOn, transaction);
+      const reservation = await db.tables.ClassReservations.findOne({
+        where: {
+          athleteProfileId: profile.id,
+          classSeriesId: parsed.seriesId,
+          occursOn: parsed.occursOn,
+        },
+        transaction: transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      const decision = decideReservationEdit({
+        now: new Date(),
+        classStart: classStartInstant(session.occursOn, session.startTime),
+        session: session,
+        reservation: reservation,
+        note: parsed.note,
+        poles: parsed.poles,
+      });
+      if (!decision.ok) {
+        throw coded(decision.status, decision.message);
+      }
+      await reservation.update(
+        { note: decision.note, poles: decision.poles },
+        { transaction: transaction }
+      );
+    });
+
+    res.json({ ok: true });
+  } catch (error) {
+    sendError(res, error, 'Error in updateReservation:');
   }
 }
 
@@ -427,6 +481,7 @@ function sendError(res, error, label) {
 module.exports = {
   reserveClass,
   reserveForAthlete,
+  updateReservation,
   cancelReservation,
   sendCoachReserveNotices,
   lockedSession,

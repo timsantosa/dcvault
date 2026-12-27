@@ -3,7 +3,7 @@
 **Companion to:** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
 **Audience:** Client design review (walkthrough)  
 **Status:** Proposed UI for MVP / dark launch — not pixel-final  
-**Last updated:** 2026-12-17  
+**Last updated:** 2026-12-26  
 **Aligned with PRD:** v1.3
 
 This document is the screen-by-screen version of the PRD. It is meant to be walked through live: start at Flow A and follow the numbered taps. Engineering detail and data models live in the PRD. Later-phase requirements live in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) and are only mentioned here when they affect what someone sees on a phone. If this file and the PRD disagree about the dark launch, the **PRD is the source of truth**.
@@ -231,7 +231,7 @@ Day headers use the theme tint as the background and accented text for the lette
 └─────────────────────────────────────┘
 ```
 
-Before reserve, the optional note field stays editable. After reserve, that editor is gone. When this athlete’s note is not empty, it shows as text under **Note from athlete**. The class note above it stays the class note. An empty note adds no line.
+Before reserve, the optional note field stays editable. After reserve, that editor is gone and **Edit note** opens it in a sheet until the reservation cutoff (see **Edit reservation** in A3). When this athlete’s note is not empty, it shows as text under **Note from athlete**. The class note above it stays the class note. An empty note adds no line.
 
 **Ask for help** (L28): a small tertiary button at the end of the class info, after the note. It opens the member's conversation with DC Vault, or a new one whose screen says `Hi Sam, what can we help you with for Open Vault on Tuesday, Aug 25? Send your question here and we'll get back to you.` That line is not sent. The message box starts with `About Open Vault on Tuesday, Aug 25, 4:00 PM – 6:00 PM: `, also in an existing conversation, so DC Vault sees the class. The box has focus with the cursor at the end, ready to type. The More menu has the same item in Account, without the class, and its header has the messages button like the other tabs. Hidden when the selected profile is the DC Vault admin profile.
 
@@ -271,7 +271,27 @@ Cancel cutoff still lives on class detail (“Cancel up to 24 hours before start
 │  [ Reserve ]                        │
 ```
 
-Class detail then shows **Poles** under Note from athlete, one line per pole (`10' 8" 90 KIDS`). Staff + Reserve (F2) and Reserve on an athlete's Upcoming list show the same step with **Skip**. Walk-in does not ask. Changing poles after reserving is L5 (not built yet).
+Class detail then shows **Poles** under Note from athlete, one line per pole (`10' 8" 90 KIDS`). Staff + Reserve (F2) and Reserve on an athlete's Upcoming list show the same step with **Skip**. Walk-in does not ask.
+
+**Edit reservation (L5).** Until the reservation cutoff, class detail shows **Edit note and poles** under the note and poles, or **Edit note** when the date does not ask for poles and none are saved. It opens a sheet with the saved values. **Save** replaces both, and **Back** changes nothing. After the cutoff the button is gone and the note and poles are read-only.
+
+```
+│         Edit reservation            │
+│            All Ages                 │
+│  Pole requests help coaches plan.   │
+│  We can't guarantee a specific pole │
+│  will be available.                 │
+│  Note (optional)                    │
+│  [ Working on short approach     ]  │
+│  Pole 1                             │
+│  DC Vault Pole               [ON]   │
+│  Pole              [10' 8" 90 KIDS] │
+│        + Add another pole           │
+│  [ Back ]                           │
+│  [ Save ]                           │
+```
+
+On a date that requires poles, the last saved pole has no Remove. A reservation with no poles yet starts with **Add a pole** and can save the note alone. Without poles to show, the sheet has only the note.
 
 ### A4. Same class, now reserved
 

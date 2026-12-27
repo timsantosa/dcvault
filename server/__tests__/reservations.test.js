@@ -6,6 +6,7 @@ const {
   readPoles,
   cancelAccess,
   decideMemberCancel,
+  decideReservationEdit,
   reservationEffects,
   reallocatePaused,
 } = require('../lib/reservations');
@@ -371,6 +372,70 @@ describe('decideMemberCancel', () => {
       reservation: { id: 1 },
     });
     expect(late.ok).toBe(false);
+  });
+});
+
+describe('decideReservationEdit', () => {
+  const pole = { brand: 'Pacer', lengthInches: 156, weight: 140 };
+
+  function edit(overrides, sessionOverrides) {
+    return decideReservationEdit(Object.assign({
+      now: DAY_BEFORE,
+      classStart: START,
+      session: session(sessionOverrides),
+      reservation: { id: 1, poles: null },
+      note: null,
+      poles: null,
+    }, overrides));
+  }
+
+  it('is open until the reservation cutoff and closed from it on', () => {
+    const cutoff = START.getTime() - 1440 * 60 * 1000;
+    expect(edit({ now: new Date(cutoff - 1), note: ' new ' })).toEqual({ ok: true, note: 'new', poles: null });
+    const closed = { ok: false, status: 409, message: 'Reservations closed 24 hours before start' };
+    expect(edit({ now: new Date(cutoff) })).toEqual(closed);
+    expect(edit({ now: HOUR_BEFORE })).toEqual(closed);
+  });
+
+  it('uses the reservation cutoff, not the cancellation cutoff', () => {
+    expect(edit({ now: HOUR_BEFORE }, { reservationCutoffMinutes: 30 }).ok).toBe(true);
+  });
+
+  it('stays open until start when the cutoff is 0', () => {
+    const untilStart = { reservationCutoffMinutes: 0 };
+    expect(edit({ now: HOUR_BEFORE }, untilStart).ok).toBe(true);
+    expect(edit({ now: START }, untilStart).message).toBe('Reservations closed at start');
+  });
+
+  it('rejects a missing reservation, a canceled class, and a view-only class', () => {
+    expect(edit({ reservation: null }).status).toBe(404);
+    expect(edit({}, { status: 'canceled' })).toEqual({ ok: false, status: 409, message: 'Canceled' });
+    expect(edit({}, { isReservable: false })).toEqual({ ok: false, status: 409, message: 'View only' });
+  });
+
+  it('keeps at least one pole on a date that requires them', () => {
+    const held = { reservation: { id: 1, poles: [pole] } };
+    const required = { requirePoleSelection: true };
+    expect(edit(Object.assign({ poles: [] }, held), required)).toEqual({
+      ok: false, status: 400, message: 'Choose at least one pole.',
+    });
+    expect(edit(Object.assign({ poles: [pole, pole] }, held), required).poles).toEqual([pole, pole]);
+  });
+
+  it('lets a reservation with no poles change only its note, or add poles', () => {
+    const required = { requirePoleSelection: true };
+    expect(edit({ note: 'late' }, required)).toEqual({ ok: true, note: 'late', poles: null });
+    expect(edit({ poles: [pole] }, required).poles).toEqual([pole]);
+  });
+
+  it('lets poles be cleared on a date that does not require them', () => {
+    expect(edit({ reservation: { id: 1, poles: [pole] }, poles: [] })).toEqual({ ok: true, note: null, poles: null });
+  });
+
+  it('checks the note length and each pole', () => {
+    expect(edit({ note: 'a'.repeat(500) }).ok).toBe(true);
+    expect(edit({ note: 'a'.repeat(501) }).status).toBe(400);
+    expect(edit({ poles: [{ brand: 'Pacer', lengthInches: 0, weight: 140 }] }).status).toBe(400);
   });
 });
 

@@ -44,6 +44,7 @@ function createFakeDb(results) {
 
   const transaction = {
     fake: 'transaction',
+    LOCK: { UPDATE: 'UPDATE' },
     commit: jest.fn(() => Promise.resolve()),
     rollback: jest.fn(() => Promise.resolve()),
   };

@@ -3,7 +3,7 @@
 **Version:** 1.3 (credit inventory design)  
 **Status:** Pre-engineering  
 **Scope:** Product and UX requirements only (no implementation specifics)  
-**Last updated:** 2026-12-17  
+**Last updated:** 2026-12-26  
 **Client walkthrough:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md) — MVP screen wireframes and flows (members, coaches, admin)  
 **Credit inventory:** [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md) — schema and spending rules (Task 2.1)  
 **Beta checklist:** [CLASS_RESERVATION_BETA_CHECKLIST.md](./CLASS_RESERVATION_BETA_CHECKLIST.md) — manual dark-launch pass (Task 13.1)  
@@ -1145,7 +1145,7 @@ Not in the dark launch. The spec is L37 in [CLASS_RESERVATION_LATER_PHASES.md](.
 ### What not to do
 
 - Do not remove or skip Zen Planner / existing Google Calendar behavior until Task 13+ and explicit user approval for full release.
-- Do not implement an item in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) unless it is the current task in [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md), or the user explicitly expands scope. L6 (pole selection) is the last phase 2 task. L46 (website calendar) is the first Phase 3 item. When it is picked up, work through the editor layout with the user before building.
+- Do not implement an item in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) unless it is the current task in [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md), or the user explicitly expands scope. Phase 2 is complete; L6 (pole selection) was its last task. L46 (website calendar) is the first Phase 3 item. When it is picked up, work through the editor layout with the user before building.
 - Do not commit unless the user asks.
 
 

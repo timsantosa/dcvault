@@ -191,6 +191,18 @@ describe('presentMemberSchedule', () => {
     );
   });
 
+  it('lets the athlete edit their reservation until the reservation cutoff', () => {
+    const canEdit = (now, reserved) => presentMemberSchedule({
+      now: now,
+      grants: [grant()],
+      sessions: [session({ reservationCutoffMinutes: 60 })],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: reserved }],
+    }).sessions[0].canEditReservation;
+    expect(canEdit(new Date('2026-07-20T18:59:00.000Z'), true)).toBe(true);
+    expect(canEdit(new Date('2026-07-20T19:00:00.000Z'), true)).toBe(false);
+    expect(canEdit(new Date('2026-07-20T18:59:00.000Z'), false)).toBe(false);
+  });
+
   it('switches the cutoff note once this athlete has reserved', () => {
     const openHour = presentMemberSchedule({
       now: open,
