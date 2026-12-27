@@ -41,7 +41,7 @@ Phase 3 and later, `Later phase`, `unassigned`, and `Not doing` stay in the late
 | 20 | [L28](#l28--ask-for-help) | Shipped | Ask for help opens a conversation with DC Vault |
 | 21 | [L63](#l63--active-status-from-credit-grants) | Shipped | Active status reads credit grants for the quarter, staff grants included |
 | 22 | [L64](#l64--hidden-classes-stand-out-for-staff) | Rules written | Hidden badge on the row; month grid marks hidden classes with a × |
-| 23 | [L65](#l65--staff-cancel-from-an-athletes-upcoming-classes) | Shipped | Staff cancel, and undo with Reserve, from an athlete's Upcoming |
+| 23 | [L65](#l65--staff-cancel-from-an-athletes-upcoming-classes) | Shipped | Staff cancel from an athlete's Upcoming |
 | 24 | [L6](#l6--pole-selection-at-reserve) | Shipped | A weekday can require poles; the member picks one or more at reserve and can change poles and note until the cutoff |
 
 L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L62, L31, L30, L28, L63, L64, L65, and L6 are done. L6 shipped in two sessions: the switch, poles at reserve, and showing them (2026-12-17), then editing poles and the note until the cutoff, which is L5 (2026-12-26). Phase 2 is complete. The website class calendar (L46) is the first Phase 3 item.
@@ -277,6 +277,7 @@ L1, L47, L48, L52, L49, L51, L50, L53, L26, L54, L56, L57, L58, L59, L60, L61, L
 - [x] **L65 — Staff cancel from an athlete's Upcoming classes**
   - Rule: [L65](./CLASS_RESERVATION_LATER_PHASES.md#l65-staff-cancel-from-an-athletes-upcoming-classes). Screen: team tab, `team/[athleteProfileId]/upcoming.tsx`.
   - With `manage_classes`, each reserved row has Cancel. Same confirm and request as staff cancel on the attendees row, so the L31 message is sent. Without it, the screen is unchanged.
+  - *Changed 2026-12-27:* the canceled row no longer stays with Reserve. The list reloads after a cancel, the same as the member's own.
   - A canceled row stays, marked `Canceled by staff`, with **Reserve**. Reserve is the L61 staff reserve, including the add-credit step. The row is gone on the next load or pull to refresh.
   - Unit-test what the row shows: reserved with permission, reserved without, canceled by staff, and reserved again.
   - Out of scope: the member's own Upcoming classes, L55, and the next task.

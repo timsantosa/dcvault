@@ -94,6 +94,7 @@ The app keeps loaded classes in memory and asks for more as the person moves.
 - Choosing a date outside the loaded set fetches around that date: 14 days before it and about 60 days after it, then out to whole months. It does not first load every month between today and that date.
 - Moving into a gap between two loaded stretches fetches those missing months and fills them in.
 - A refresh uses the calendar’s selected date when that date is not today. The new load is the window around the selected date. Months that were only in memory from before the refresh are not assumed to still be there.
+- Class detail, attendees and the staff reserve and walk-in sheets request their class’s one day themselves, so a class outside the loaded set still opens. That day is not added to the loaded set.
 - Attendance older than the loaded window stays on class history. This does not turn the schedule into an infinite history list.
 
 ### L48. Weekday rows start on the series start day
@@ -141,6 +142,8 @@ Upcoming classes groups this athlete’s reservations under sticky day headers. 
 The schedule list already has these headers. This task does not change them.
 
 Shipped 2026-11-29. Upcoming classes uses that header, one per date, and it sticks while that day’s cards scroll. The card does not repeat the date.
+
+Changed 2026-12-27. The list has its own request (`GET /mobileapp/user/class-history/upcoming`), so it shows every upcoming reservation however far out, not only the months the calendar has loaded (L47).
 
 ### L52. Credit chip for one quarter
 
@@ -338,11 +341,13 @@ This is not [L12](#l12-override-reservation-cutoff-or-eligibility). L12 stays un
 
 The team tab's Upcoming classes for one athlete is read-only. When the viewer may cancel that athlete's reservation (`manage_classes`, the same rule as staff cancel on the attendees row), each reserved row has a Cancel button. It uses the same confirm and the same request as staff cancel on the attendees row: the credit returns, the cutoff does not block it, and the athlete gets the [L31](#l31-reservation-canceled-by-staff) message.
 
-After a cancel the row stays on screen, marked `Canceled by staff`, with a **Reserve** button in case the cancel was a mistake. Reserve uses the [L61](#l61-coach-reserves-for-another-athlete) staff reserve, so it spends a credit again, skips the cutoff, full, and eligibility checks, and uses the add-credit step on a shortfall. The row leaves the list on the next load: leaving the screen and coming back, or pull to refresh.
+After a cancel the list reloads and the row is gone, the same as the member's own Upcoming classes. To undo a mistake, use **Add Reservation** on the class's attendees ([L61](#l61-coach-reserves-for-another-athlete)).
 
 A viewer without that permission sees the screen as it is now. The member's own Upcoming classes on the schedule tab is not this item.
 
 **Shipped 2026-12-17.** A canceled class has no button. The confirm's credit line uses the class's listed credit cost, the same as the attendees row.
+
+**Changed 2026-12-27.** Both Upcoming screens use one list with the schedule's rows. The canceled row used to stay, marked `Canceled by staff`, with Reserve.
 
 ---
 

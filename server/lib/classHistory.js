@@ -70,45 +70,6 @@ function spanCovered(grants, span) {
   return grants.some((grant) => overlaps(grant, span));
 }
 
-// Reservations still on the books from today forward. Canceled classes stay, marked canceled.
-// input: { today, reservations: [{ seriesId, occursOn, title, startTime, endTime, location, description, note, canceled,
-// creditCost, dollarCost, requirePoleSelection }] }
-function presentUpcomingClasses(input) {
-  const today = input.today;
-  const classes = [];
-  (input.reservations || []).forEach((row) => {
-    if (!row.occursOn || !row.title || row.occursOn < today) {
-      return;
-    }
-    classes.push({
-      seriesId: row.seriesId == null ? null : row.seriesId,
-      occursOn: row.occursOn,
-      startTime: row.startTime || null,
-      endTime: row.endTime || null,
-      title: row.title,
-      location: row.location || null,
-      description: row.description || null,
-      note: row.note || null,
-      canceled: row.canceled === true,
-      creditCost: row.creditCost == null ? 0 : Number(row.creditCost),
-      dollarCost: row.dollarCost == null || row.dollarCost === '' ? null : Number(row.dollarCost),
-      requirePoleSelection: row.requirePoleSelection === true,
-    });
-  });
-  classes.sort((a, b) => {
-    if (a.occursOn !== b.occursOn) {
-      return a.occursOn < b.occursOn ? -1 : 1;
-    }
-    const aTime = a.startTime || '';
-    const bTime = b.startTime || '';
-    if (aTime !== bTime) {
-      return aTime < bTime ? -1 : 1;
-    }
-    return (a.seriesId || 0) - (b.seriesId || 0);
-  });
-  return { today: today, classes: classes };
-}
-
 function canViewClassHistory(input) {
   if (hasPermission(input, 'manage_credits')) {
     return true;
@@ -304,7 +265,6 @@ function isIsoDay(value) {
 
 module.exports = {
   presentClassProgress,
-  presentUpcomingClasses,
   canViewClassHistory,
   historyPeriods,
   parseHistoryRange,
