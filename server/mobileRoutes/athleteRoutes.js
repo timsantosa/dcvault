@@ -66,7 +66,7 @@ const athleteRoutes = (db) => {
   router.get('/medals', checkPermission('view_profiles'), (req, res) => getMedalCountsForProfile(req, res, db));
   router.post('/rankings/refresh', checkPermission('refresh_ranking_cache'), (req, res) => refreshRankingCache(req, res, db));
 
-  // TODO: Add permission check
+  // Own athlete, or any athlete with manage_roles. Checked in the controller.
   router.get('/registered', (req, res) => getRegisteredAthlete(req, res, db));
 
   return router;

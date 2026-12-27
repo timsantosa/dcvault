@@ -104,7 +104,7 @@ async function addGroupsForLinkedAthlete(db, input) {
       attributes: ['userId'],
       transaction: transaction,
     });
-    if (!mayCopyPurchaseGroups(athlete && athlete.userId, input.profileUserId)) {
+    if (!isSameAccount(athlete && athlete.userId, input.profileUserId)) {
       purchaseAthleteId = null;
     }
   }
@@ -149,9 +149,8 @@ function shouldAddDerivedGroups(input) {
   return Boolean(source.isCreate || source.athleteLinkChanged);
 }
 
-// A member only receives purchase groups from an athlete on their own account.
-// (Staff who can edit other profiles skip this check.)
-function mayCopyPurchaseGroups(athleteUserId, profileUserId) {
+// Whether a registered athlete and a profile belong to the same user. A missing user is never a match.
+function isSameAccount(athleteUserId, profileUserId) {
   const athleteUser = parseId(athleteUserId);
   return athleteUser != null && athleteUser === parseId(profileUserId);
 }
@@ -161,6 +160,6 @@ module.exports = {
   loadEligibilityInput,
   addGroupsForLinkedAthlete,
   addCheckoutTrainingGroup,
-  mayCopyPurchaseGroups,
+  isSameAccount,
   shouldAddDerivedGroups,
 };

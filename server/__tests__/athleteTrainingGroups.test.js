@@ -1,20 +1,20 @@
 'use strict';
 
 const {
-  mayCopyPurchaseGroups,
+  isSameAccount,
   shouldAddDerivedGroups,
 } = require('../lib/athleteTrainingGroups');
 
-describe('mayCopyPurchaseGroups', () => {
+describe('isSameAccount', () => {
   it('allows an athlete on the same account', () => {
-    expect(mayCopyPurchaseGroups(4, '4')).toBe(true);
+    expect(isSameAccount(4, '4')).toBe(true);
   });
 
   it('refuses a different account and a missing user', () => {
-    expect(mayCopyPurchaseGroups(4, 9)).toBe(false);
-    expect(mayCopyPurchaseGroups(null, 4)).toBe(false);
-    expect(mayCopyPurchaseGroups(4, null)).toBe(false);
-    expect(mayCopyPurchaseGroups(null, null)).toBe(false);
+    expect(isSameAccount(4, 9)).toBe(false);
+    expect(isSameAccount(null, 4)).toBe(false);
+    expect(isSameAccount(4, null)).toBe(false);
+    expect(isSameAccount(null, null)).toBe(false);
   });
 });
 

@@ -16,9 +16,11 @@ const NotificationUtils = require('../utils/notificationUtils');
 const {
   trainingGroupsByProfileId,
   addGroupsForLinkedAthlete,
+  isSameAccount,
   shouldAddDerivedGroups,
 } = require('../lib/athleteTrainingGroups');
-const { parseId, readIdList } = require('../lib/ids');
+const { athleteLinkError } = require('../lib/athleteLink');
+const { callerId, parseId, readIdList } = require('../lib/ids');
 
 function parseWorldAthleticsNumberForWrite(raw) {
   if (raw === undefined) {
@@ -178,6 +180,16 @@ async function createProfile(req, res, db) {
       });
     }
 
+    const linkError = await athleteLinkError(db, {
+      athleteId: newProfileData.associatedAthleteId,
+      currentAthleteId: null,
+      profileUserId: actualUserId,
+      canEditOthers: hasPermission(userSendingRequest, 'edit_others_profiles'),
+    });
+    if (linkError) {
+      return res.status(linkError.status).json({ ok: false, message: linkError.message });
+    }
+
     if (newProfileData.associatedAthleteId) {
       const existingProfile = await db.tables.AthleteProfiles.findOne({
         where: { athleteId: newProfileData.associatedAthleteId }
@@ -287,6 +299,16 @@ async function updateProfile(req, res, db) {
 
     if (!existingProfile) {
       return res.status(404).json({ ok: false, message: 'Athlete profile not found' });
+    }
+
+    const linkError = await athleteLinkError(db, {
+      athleteId: newProfileData.associatedAthleteId,
+      currentAthleteId: existingProfile.athleteId,
+      profileUserId: existingProfile.userId,
+      canEditOthers: hasPermission(userSendingRequest, 'edit_others_profiles'),
+    });
+    if (linkError) {
+      return res.status(linkError.status).json({ ok: false, message: linkError.message });
     }
 
     if (newProfileData.associatedAthleteId) {
@@ -1005,7 +1027,12 @@ async function getRegisteredAthlete(req, res, db) {
     }
 
     const athlete = await db.tables.Athletes.findByPk(athleteId);
-    if (!athlete) {
+    // The full row has medical and emergency details. Another account's athlete is the
+    // same 404 as a missing one, so ids cannot be probed.
+    const allowed = athlete && (
+      hasPermission(req.user, 'manage_roles') || isSameAccount(athlete.userId, callerId(req))
+    );
+    if (!allowed) {
       return res.status(404).json({ ok: false, message: 'Athlete not found' });
     }
 
