@@ -127,6 +127,7 @@ async function getUpcomingClasses(req, res, db) {
         canceled: session.status === 'canceled',
         creditCost: session.creditCost,
         dollarCost: session.dollarCost,
+        requirePoleSelection: session.requirePoleSelection,
       };
     }).filter((row) => row != null);
     res.json(Object.assign({ ok: true, firstName: record.firstName }, presentUpcomingClasses({
@@ -212,6 +213,7 @@ async function reservationContext(db, reservations) {
         note: session && session.note ? session.note : null,
         creditCost: session ? session.creditCost : null,
         dollarCost: session ? session.dollarCost : null,
+        requirePoleSelection: session ? session.requirePoleSelection : false,
       };
     });
   }

@@ -207,6 +207,7 @@ function toListed(row, groupsByProfile) {
     checkedInAt: row.checkedInAt,
     trainingGroups: groups || [],
     note: row.note,
+    poles: row.poles,
   };
 }
 

@@ -8,14 +8,17 @@ const { day } = require('./dates');
 const { allocateForReservation } = require('./creditInventory');
 const { eligibilityReason } = require('./eligibility');
 const { hasPermission } = require('./permissions');
+const { validatePoleBrand } = require('../utils/poleBrandValidation');
 
 const NOTE_LIMIT = 500;
+const POLE_LIMIT = 5;
 
 // Whether this member may take the spot. Input: session (the expanded class on
 // that date), athlete and trainingGroups (see eligibilityReason),
-// alreadyReserved, spotsTaken, note, and Date instants now and
+// alreadyReserved, spotsTaken, note, poles, and Date instants now and
 // classStart. Returns { ok:false, status, message } or { ok:true, note,
-// creditCost, paymentStatus }. The caller locks rows and writes them.
+// poles, creditCost, paymentStatus }. A date with requirePoleSelection needs
+// at least one pole. The caller locks rows and writes them.
 // Hidden classes are a 404 so they match a missing class. Already reserved is
 // checked before the full-class check. creditCost is a whole number; 0 means
 // the signup has no credit hold. paymentStatus is 'external' when the class
@@ -53,7 +56,11 @@ function decideReserve(input) {
   if (!note.ok) {
     return note;
   }
-  return Object.assign({ ok: true, note: note.value }, signupTerms(session));
+  const poles = readPoles(input.poles, session.requirePoleSelection === true);
+  if (!poles.ok) {
+    return poles;
+  }
+  return Object.assign({ ok: true, note: note.value, poles: poles.value }, signupTerms(session));
 }
 
 // Whether staff with manage_classes may reserve another athlete. Input:
@@ -61,7 +68,8 @@ function decideReserve(input) {
 // capacity are not applied, and a hidden class is allowed. A canceled class,
 // a view-only class, and an existing signup are rejected. Returns the same
 // credit cost and payment status as decideReserve. The caller inserts the
-// row with walkIn false.
+// row with walkIn false. Poles are optional here, even on a date that
+// requires them: staff may skip the pole step.
 function decideStaffReserve(input) {
   const session = input.session;
   if (session.status === 'canceled') {
@@ -73,7 +81,11 @@ function decideStaffReserve(input) {
   if (input.alreadyReserved) {
     return reject(409, 'Already reserved.');
   }
-  return Object.assign({ ok: true }, signupTerms(session));
+  const poles = readPoles(input.poles, false);
+  if (!poles.ok) {
+    return poles;
+  }
+  return Object.assign({ ok: true, poles: poles.value }, signupTerms(session));
 }
 
 // Who may cancel this signup. user is req.user (see lib/permissions). ownsProfile
@@ -331,6 +343,53 @@ function readNote(note) {
   return { ok: true, value: trimmed };
 }
 
+// (value, required) -> { ok:true, value } or a 400. value is null or an
+// ordered copy of [{ poleId?, brand, lengthInches, weight }]. Other keys are
+// dropped. An empty list is null.
+function readPoles(value, required) {
+  if (value == null || (Array.isArray(value) && !value.length)) {
+    return required ? reject(400, 'Choose at least one pole.') : { ok: true, value: null };
+  }
+  if (!Array.isArray(value)) {
+    return reject(400, 'Poles must be a list.');
+  }
+  if (value.length > POLE_LIMIT) {
+    return reject(400, 'Choose ' + POLE_LIMIT + ' poles or fewer.');
+  }
+  const poles = [];
+  for (let i = 0; i < value.length; i += 1) {
+    const pole = readPole(value[i]);
+    if (!pole) {
+      return reject(400, 'Each pole needs a brand, length, and weight.');
+    }
+    poles.push(pole);
+  }
+  return { ok: true, value: poles };
+}
+
+function readPole(pole) {
+  if (!pole || typeof pole !== 'object' || Array.isArray(pole)) {
+    return null;
+  }
+  // Same brand list as jumps: known brands in their stored case, anything else is Other.
+  const brand = typeof pole.brand === 'string' ? validatePoleBrand(pole.brand.trim()) : null;
+  if (!brand || !isPositive(pole.lengthInches) || !isPositive(pole.weight)) {
+    return null;
+  }
+  const read = { brand: brand, lengthInches: pole.lengthInches, weight: pole.weight };
+  if (pole.poleId != null) {
+    if (!Number.isInteger(pole.poleId) || pole.poleId < 1) {
+      return null;
+    }
+    read.poleId = pole.poleId;
+  }
+  return read;
+}
+
+function isPositive(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
 function closedMessage(prefix, minutes) {
   if (minutes === 0) {
     return prefix + ' at start';
@@ -408,6 +467,7 @@ function uniqueMoves(moves) {
 module.exports = {
   decideReserve,
   decideStaffReserve,
+  readPoles,
   cancelAccess,
   decideMemberCancel,
   reservationEffects,

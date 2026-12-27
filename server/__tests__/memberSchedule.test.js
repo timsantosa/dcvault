@@ -330,6 +330,49 @@ describe('presentMemberSchedule', () => {
     expect(notReserved.sessions[0].note).toBe('Bring a 14\' pole');
   });
 
+  it('shows the pole flag, and this athlete’s poles only when reserved', () => {
+    const poles = [{ poleId: 3, brand: 'UCS', lengthInches: 168, weight: 150 }];
+    const flagged = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [session({ requirePoleSelection: true })],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: true, poles: poles }],
+    });
+    expect(flagged.sessions[0].requirePoleSelection).toBe(true);
+    expect(flagged.sessions[0].reservationPoles).toEqual(poles);
+
+    const off = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [session()],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: true, poles: [] }],
+    });
+    expect(off.sessions[0].requirePoleSelection).toBe(false);
+    expect(off.sessions[0].reservationPoles).toBeNull();
+
+    const notReserved = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [session({ requirePoleSelection: true })],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: false, poles: poles }],
+    });
+    expect(notReserved.sessions[0].reservationPoles).toBeNull();
+  });
+
+  it('keeps another athlete’s poles off this profile’s signup', () => {
+    const poles = [{ brand: 'Pacer', lengthInches: 156, weight: 140 }];
+    const counts = signupCounts([
+      { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 9, poles: [{ brand: 'UCS', lengthInches: 1, weight: 1 }], checkedInAt: null },
+      { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 4, poles: poles, checkedInAt: null },
+    ], 4);
+    expect(counts[0].poles).toEqual(poles);
+
+    const other = signupCounts([
+      { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 9, poles: poles, checkedInAt: null },
+    ], 4);
+    expect(other[0].poles).toBeNull();
+  });
+
   it('keeps another athlete’s note off this profile’s signup', () => {
     const counts = signupCounts([
       { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 9, note: 'secret', checkedInAt: null },
@@ -342,6 +385,7 @@ describe('presentMemberSchedule', () => {
       reserved: true,
       checkedIn: true,
       note: '14\'7"',
+      poles: null,
     }]);
 
     const other = signupCounts([

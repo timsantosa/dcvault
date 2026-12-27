@@ -11,3 +11,15 @@
 ALTER TABLE classSeriesSlots
   ADD COLUMN location VARCHAR(255) NULL AFTER endTime,
   ADD COLUMN locationAddress JSON NULL AFTER location;
+
+-- L6. Pole selection at reserve. A weekday (or a class that does not repeat)
+-- can require poles, and a reservation stores the poles picked.
+
+ALTER TABLE classSeriesSlots
+  ADD COLUMN requirePoleSelection BOOLEAN NOT NULL DEFAULT 0 AFTER locationAddress;
+
+ALTER TABLE classSeries
+  ADD COLUMN requirePoleSelection BOOLEAN NOT NULL DEFAULT 0 AFTER notifyCoachOnReserve;
+
+ALTER TABLE classReservations
+  ADD COLUMN poles JSON NULL AFTER note;

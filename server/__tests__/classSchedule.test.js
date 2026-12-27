@@ -583,6 +583,91 @@ describe('weekday location', () => {
   });
 });
 
+describe('pole selection flag', () => {
+  function poleSlots() {
+    return [
+      { weekday: 0, startTime: '11:30:00', endTime: '13:00:00' },
+      { weekday: 2, startTime: '18:00:00', endTime: '20:00:00', requirePoleSelection: true },
+    ];
+  }
+
+  function onDate(sessions, occursOn) {
+    return sessions.filter((session) => session.occursOn === occursOn)[0];
+  }
+
+  it('is off by default and follows the weekday', () => {
+    const sessions = expand({ slots: poleSlots(), rangeStart: '2026-08-25', rangeEnd: '2026-08-30' });
+    expect(onDate(sessions, '2026-08-25').requirePoleSelection).toBe(true);
+    expect(onDate(sessions, '2026-08-30').requirePoleSelection).toBe(false);
+
+    const plain = expand({ rangeStart: '2026-08-25', rangeEnd: '2026-08-25', slots: tuesdaySlot() });
+    expect(plain[0].requirePoleSelection).toBe(false);
+  });
+
+  it('reads the series on a class that does not repeat', () => {
+    const one = expandClassOccurrences({
+      series: oneOff({ requirePoleSelection: true }),
+      slots: [],
+      occurrences: [],
+      rangeStart: '2026-08-25',
+      rangeEnd: '2026-08-25',
+    });
+    expect(one[0].requirePoleSelection).toBe(true);
+  });
+
+  it('lets one date turn it off or on over the weekday', () => {
+    const off = expand({
+      slots: poleSlots(),
+      rangeStart: '2026-08-25',
+      rangeEnd: '2026-08-25',
+      occurrences: [occurrence({ occursOn: '2026-08-25', overrides: { requirePoleSelection: false } })],
+    });
+    expect(off[0].requirePoleSelection).toBe(false);
+
+    const on = expand({
+      slots: poleSlots(),
+      rangeStart: '2026-08-30',
+      rangeEnd: '2026-08-30',
+      occurrences: [occurrence({ occursOn: '2026-08-30', overrides: { requirePoleSelection: true } })],
+    });
+    expect(on[0].requirePoleSelection).toBe(true);
+  });
+
+  it('saves the weekday switch and a one-date override only when it differs', () => {
+    const created = prepareClassCreate(classInput({ slots: poleSlots() }), KNOWN);
+    expect(created.ok).toBe(true);
+    expect(created.value.slots.map((slot) => slot.requirePoleSelection)).toEqual([false, true]);
+    expect(created.value.series.requirePoleSelection).toBe(false);
+
+    const current = currentOf(created);
+    const same = prepareClassUpdate(current, occurrenceInput({ requirePoleSelection: true }), KNOWN);
+    expect(same.ok).toBe(true);
+    expect(same.value.occurrences).toEqual([]);
+
+    const off = prepareClassUpdate(current, occurrenceInput({ requirePoleSelection: false }), KNOWN);
+    expect(off.ok).toBe(true);
+    expect(off.value.occurrences[0].overrides).toEqual({ requirePoleSelection: false });
+    expect(off.value.slots.map((slot) => slot.requirePoleSelection)).toEqual([false, true]);
+    expect(expandPrepared(off, '2026-08-25')[0].requirePoleSelection).toBe(false);
+  });
+
+  it('saves the switch on a class that does not repeat, and treats a missing value as off', () => {
+    const one = prepareClassCreate(oneOffInput({ requirePoleSelection: true }), KNOWN);
+    expect(one.ok).toBe(true);
+    expect(one.value.series.requirePoleSelection).toBe(true);
+
+    const repeating = prepareClassCreate(classInput({ requirePoleSelection: true }), KNOWN);
+    expect(repeating.value.series.requirePoleSelection).toBe(false);
+
+    const missing = prepareClassCreate(classInput(), KNOWN);
+    expect(missing.value.series.requirePoleSelection).toBe(false);
+    expect(missing.value.slots[0].requirePoleSelection).toBe(false);
+
+    const bad = prepareClassCreate(oneOffInput({ requirePoleSelection: 'yes' }), KNOWN);
+    expect(bad).toEqual({ ok: false, message: 'requirePoleSelection must be true or false' });
+  });
+});
+
 describe('prepareClassCreate', () => {
   it('accepts a repeating series and a one-off', () => {
     const repeating = prepareClassCreate(classInput({

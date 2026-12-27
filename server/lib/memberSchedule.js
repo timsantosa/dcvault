@@ -127,6 +127,8 @@ function presentSession(session, grants, now, allocations, signup, notEligible) 
     locationAddress: session.locationAddress == null ? null : session.locationAddress,
     note: session.note == null ? null : session.note,
     reservationNote: reservationNote(reserved, signup),
+    requirePoleSelection: session.requirePoleSelection === true,
+    reservationPoles: reserved && signup && Array.isArray(signup.poles) && signup.poles.length ? signup.poles : null,
     color: session.color == null || session.color === '' ? null : session.color,
     capacity: Number(session.capacity),
     spotsTaken: spotsTaken,
@@ -407,8 +409,8 @@ function addIsoDays(iso, days) {
   return utc.getUTCFullYear() + '-' + (month < 10 ? '0' : '') + month + '-' + (day < 10 ? '0' : '') + day;
 }
 
-// (reservation rows, profileId) -> [{ seriesId, occursOn, spotsTaken, reserved, checkedIn, note }].
-// note is this profile's signup note. Other athletes' notes stay off the schedule.
+// (reservation rows, profileId) -> [{ seriesId, occursOn, spotsTaken, reserved, checkedIn, note, poles }].
+// note and poles are this profile's. Other athletes' notes and poles stay off the schedule.
 function signupCounts(rows, profileId) {
   const grouped = {};
   rows.forEach((row) => {
@@ -422,6 +424,7 @@ function signupCounts(rows, profileId) {
         reserved: false,
         checkedIn: false,
         note: null,
+        poles: null,
       };
     }
     grouped[key].spotsTaken += 1;
@@ -429,6 +432,7 @@ function signupCounts(rows, profileId) {
       grouped[key].reserved = true;
       grouped[key].checkedIn = row.checkedInAt != null;
       grouped[key].note = row.note == null ? null : row.note;
+      grouped[key].poles = row.poles == null ? null : row.poles;
     }
   });
   return Object.keys(grouped).map((key) => grouped[key]);

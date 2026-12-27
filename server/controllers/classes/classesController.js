@@ -302,6 +302,7 @@ async function replaceChildren(db, seriesId, prepared, transaction) {
       endTime: slot.endTime,
       location: slot.location,
       locationAddress: slot.locationAddress,
+      requirePoleSelection: slot.requirePoleSelection,
     }, { transaction: transaction });
   }
   for (let i = 0; i < prepared.coachIds.length; i += 1) {
@@ -407,6 +408,7 @@ function graphFromRow(row) {
       color: plain.color,
       note: plain.note,
       notifyCoachOnReserve: plain.notifyCoachOnReserve,
+      requirePoleSelection: Boolean(plain.requirePoleSelection),
       canceledAt: plain.canceledAt,
       deletedAt: plain.deletedAt,
       createdByUserId: plain.createdByUserId,
@@ -421,6 +423,7 @@ function graphFromRow(row) {
       locationAddress: slot.location == null || String(slot.location).trim() === '' || slot.locationAddress == null
         ? null
         : slot.locationAddress,
+      requirePoleSelection: Boolean(slot.requirePoleSelection),
     })).sort((a, b) => a.weekday - b.weekday),
     occurrences: (plain.occurrences || []).map((occurrence) => ({
       occursOn: day(occurrence.occursOn),
@@ -471,6 +474,7 @@ function toClassSeriesJson(row) {
     color: series.color,
     note: series.note,
     notifyCoachOnReserve: series.notifyCoachOnReserve,
+    requirePoleSelection: series.requirePoleSelection,
     canceledAt: timestamp(series.canceledAt),
     deletedAt: timestamp(series.deletedAt),
     createdByUserId: series.createdByUserId,

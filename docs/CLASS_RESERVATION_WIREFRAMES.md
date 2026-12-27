@@ -255,6 +255,24 @@ Summer 2026 · 8 remaining · 3 reserved       Summer 2026 · 7 remaining · 4 r
 
 Cancel cutoff still lives on class detail (“Cancel up to 24 hours before start”) so it is readable before they tap; it does not appear as a blocking confirm.
 
+**Pole step (L6).** On a date that requires pole selection, Reserve first opens **Choose your poles**. The member picks a DC Vault pole, or turns the switch off and enters brand, length, and weight. At least one pole is needed; **Add another pole** adds a row (up to 5), and each row has Remove when there is more than one. On a priced class the button is **Continue** and the same modal then shows the price confirm (D2); otherwise it is **Reserve**. Back closes it and reserves nothing.
+
+```
+│        Choose your poles            │
+│            All Ages                 │
+│  Pole requests help coaches plan.   │
+│  We can't guarantee a specific pole │
+│  will be available.                 │
+│  Pole 1                             │
+│  DC Vault Pole               [ON]   │
+│  Pole              [10' 8" 90 KIDS] │
+│        + Add another pole           │
+│  [ Back ]                           │
+│  [ Reserve ]                        │
+```
+
+Class detail then shows **Poles** under Note from athlete, one line per pole (`10' 8" 90 KIDS`). Staff + Reserve (F2) and Reserve on an athlete's Upcoming list show the same step with **Skip**. Walk-in does not ask. Changing poles after reserving is L5 (not built yet).
+
 ### A4. Same class, now reserved
 
 ```
@@ -609,6 +627,8 @@ Each person has their own tertiary **Check in** button, with a large tap target,
 │  ┌─────────────────────────────┐    │
 │  │ (photo) Emma Dunne          │    │
 │  │  14'7" 180                  │    │
+│  │  Poles: 14' 150 UCS ·       │    │
+│  │    10' 8" 90 UCS            │    │
 │  │            Checked in (●)   │    │
 │  └─────────────────────────────┘    │
 │  ┌─────────────────────────────┐    │
@@ -627,7 +647,7 @@ Each person has their own tertiary **Check in** button, with a large tap target,
 │  └─────────────────────────────┘    │
 ```
 
-**Interaction:** the name and the button are separate presses. No extra confirm on the happy path. Each row shows the athlete’s profile photo, or initials when they have none. **+ Walk-in** is a secondary button under the reserved list. **+ Reserve** sits with it for `manage_classes`, including a future class where Walk-in is hidden. It is hidden on a canceled or view-only class. The sheet searches athletes the same way as a walk-in. The signup is a reservation (`walkIn` false) and spends a credit. The cutoff, a full class, and group or age do not block it. A shortfall offers the same add-credit step. Close before either action adds nothing and reserves no one. A profile in one or more training groups shows those labels under the name (`Fly Kids, Elite Development`). No groups means no group line. A reservation note that is not empty shows under the name, below those labels. An empty note adds no line. Anyone who can open this list can read it. It is not editable here. A walk-in row on this coach view keeps the added-at and cost line after the labels, separated by ` · `.
+**Interaction:** the name and the button are separate presses. No extra confirm on the happy path. Each row shows the athlete’s profile photo, or initials when they have none. **+ Walk-in** is a secondary button under the reserved list. **+ Reserve** sits with it for `manage_classes`, including a future class where Walk-in is hidden. It is hidden on a canceled or view-only class. The sheet searches athletes the same way as a walk-in. The signup is a reservation (`walkIn` false) and spends a credit. The cutoff, a full class, and group or age do not block it. A shortfall offers the same add-credit step. Close before either action adds nothing and reserves no one. A profile in one or more training groups shows those labels under the name (`Fly Kids, Elite Development`). No groups means no group line. A reservation note that is not empty shows under the name, below those labels. An empty note adds no line. Anyone who can open this list can read it. It is not editable here. Poles chosen at reserve (L6) show below the note as `Poles: 14' 150 UCS · 10' 8" 90 UCS`; no poles adds no line. A walk-in row on this coach view keeps the added-at and cost line after the labels, separated by ` · `.
 
 Someone who reserved and is never checked in is a **no-show**. There is no separate “mark no-show” button — the credit was already taken at reserve time.
 
@@ -738,6 +758,7 @@ One form covers every current use case (open class, age-restricted, private, mee
 │  Sun  11:30 AM – 1:00 PM            │
 │  Tue   6:00 PM – 8:00 PM            │
 │       The Pit                       │
+│       Require pole selection [ON]   │
 │  Thu   7:00 PM – 8:30 PM            │
 │  [ + Add day / time ]               │
 │                                     │
@@ -787,6 +808,8 @@ One form covers every current use case (open class, age-restricted, private, mee
 **Copy from** duplicates settings from an existing class so weekly setup is not retyped.
 
 **Custom repeat:** a series can be mixed days and times (Sunday 11:30, Tuesday 6 PM, Thursday 7 PM) instead of “every Tuesday only.” Simple weekly is still the default shortcut. The day list starts on the weekday of the series start date, then the rest of the week, wrapping after Saturday. Add weekday picks the next free day in that order. Changing the series start date reorders the rows and the picker. Days already chosen stay on their weekdays. There is one facility field. It shows the place for the date you have open. Saving this date stores that place on the date. Saving the whole series stores it on the series when you changed the field. Each weekday row can set its own facility and address. A blank row keeps the series name and address. Tuesday above is at The Pit; Sunday and Thursday stay at the series facility. Saving this date does not change the weekday row.
+
+**Require pole selection (L6):** each weekday row has its own switch, off by default (Tuesday above is on). A class that does not repeat shows one switch for its date. Editing one date shows one switch for that date; saving this date stores it on the date only, so a Tuesday can be turned off without changing the weekday row. On a date where it is on, members choose poles before reserving (A3).
 
 **End date** is required before the app saves a repeating series. That last date is included. Saving one date of a series does not require an end date and does not write one. The server still accepts a series with no end date. A one-week camp sets the end on the last day and adds a slot for each weekday it meets. A class that does not repeat is a single date.
 

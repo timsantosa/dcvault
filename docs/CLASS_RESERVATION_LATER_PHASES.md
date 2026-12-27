@@ -233,6 +233,8 @@ Shipped 2026-12-17, with a change to the markers above: a star was too small to 
 
 After reserving, the member can add or change the free-text note on that reservation until the class's reservation cutoff. After the cutoff it is read-only. Phase 1 accepts the note on the reserve request and does not allow a later edit. The note stays free text, with a maximum length checked in the app and on the server (500 characters unless the user picks another number). Showing the saved note, without editing it, is [L53](#l53-show-the-reservation-note).
 
+The server already caps the note at 500 characters at reserve (`NOTE_LIMIT`). Not built yet: the edit itself and the app input's limit. It is session 2 of L6.
+
 ### L53. Show the reservation note
 
 **Phase:** Phase 2  
@@ -262,6 +264,17 @@ Some locations need to know which poles an athlete wants, and some do not. So th
 - A reservation made before the switch was turned on still stands with no poles. The member can add them until the cutoff.
 
 Not covered: ranking ([L7](#l7-multi-pole-preference-order)), a pinned pole ([L8](#l8-pinned-pole-quick-select)), series-wide updates ([L9](#l9-bulk-series-updates)), and staff editing a member's poles.
+
+Decided 2026-12-17:
+
+- A member may pick a DC Vault pole or enter their own. One app setting (`RESERVE_ALLOWS_CUSTOM_POLE`) turns custom poles off later.
+- The form says: "Pole requests help coaches plan. We can't guarantee a specific pole will be available."
+- Up to 5 poles. A brand is matched to the jump brand list; an unknown brand is saved as Other. Length is saved to 0.01 in.
+- Staff reserve (on the attendees list or an athlete's Upcoming) asks for poles but can **Skip**; the server does not require them for staff. Walk-in never asks.
+- A class that does not repeat keeps its switch on the series; a repeating class keeps it on each weekday row.
+- The note limit stays 500 characters.
+
+Session 1 shipped 2026-12-17: the switch (weekday, one date, a class that does not repeat), poles at reserve for members and staff, and poles on class detail and the attendees list. Editing poles and the note until the cutoff ([L5](#l5-update-a-reservation-note)) is session 2.
 
 ### L7. Multi-pole preference order
 

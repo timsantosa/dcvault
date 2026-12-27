@@ -3,6 +3,7 @@
 const {
   decideReserve,
   decideStaffReserve,
+  readPoles,
   cancelAccess,
   decideMemberCancel,
   reservationEffects,
@@ -81,6 +82,7 @@ describe('decideReserve', () => {
     expect(reserved).toEqual({
       ok: true,
       note: '14\'7" 180',
+      poles: null,
       creditCost: 1,
       paymentStatus: null,
     });
@@ -144,6 +146,68 @@ describe('decideReserve', () => {
   });
 });
 
+describe('readPoles', () => {
+  const ucs = { poleId: 3, brand: 'UCS', lengthInches: 168, weight: 150 };
+  const own = { brand: 'Pacer', lengthInches: 156, weight: 140 };
+
+  it('needs a pole when required, and is null when not', () => {
+    expect(readPoles(null, true)).toEqual({ ok: false, status: 400, message: 'Choose at least one pole.' });
+    expect(readPoles([], true).message).toBe('Choose at least one pole.');
+    expect(readPoles(null, false)).toEqual({ ok: true, value: null });
+    expect(readPoles([], false)).toEqual({ ok: true, value: null });
+  });
+
+  it('keeps several poles in order and drops other keys', () => {
+    expect(readPoles([own, Object.assign({ flex: 15.2, gripInches: 150 }, ucs)], true)).toEqual({
+      ok: true,
+      value: [own, ucs],
+    });
+  });
+
+  it('stores a brand in the jump list case, and an unknown brand as Other', () => {
+    expect(readPoles([{ brand: ' ucs ', lengthInches: 168, weight: 150 }], true).value[0].brand).toBe('UCS');
+    expect(readPoles([{ brand: 'Gill', lengthInches: 168, weight: 150 }], true).value[0].brand).toBe('Other');
+  });
+
+  it('rejects an empty row, a bad shape, and too many poles', () => {
+    const message = 'Each pole needs a brand, length, and weight.';
+    expect(readPoles([{}], true).message).toBe(message);
+    expect(readPoles([{ brand: ' ', lengthInches: 168, weight: 150 }], true).message).toBe(message);
+    expect(readPoles([{ brand: 'UCS', lengthInches: 0, weight: 150 }], true).message).toBe(message);
+    expect(readPoles([{ brand: 'UCS', lengthInches: 168, weight: '150' }], true).message).toBe(message);
+    expect(readPoles([Object.assign({}, ucs, { poleId: 'x' })], true).message).toBe(message);
+    expect(readPoles(['UCS'], true).message).toBe(message);
+    expect(readPoles(ucs, true).message).toBe('Poles must be a list.');
+    expect(readPoles([own, own, own, own, own, own], true).message).toBe('Choose 5 poles or fewer.');
+  });
+});
+
+describe('decideReserve with poles', () => {
+  const pole = { brand: 'UCS', lengthInches: 168, weight: 150 };
+
+  it('rejects a member reserve with no pole on a date that requires one', () => {
+    const none = openReserve({ session: session({ requirePoleSelection: true }) });
+    expect(none).toEqual({ ok: false, status: 400, message: 'Choose at least one pole.' });
+
+    const picked = openReserve({ session: session({ requirePoleSelection: true }), poles: [pole] });
+    expect(picked.ok).toBe(true);
+    expect(picked.poles).toEqual([pole]);
+  });
+
+  it('accepts optional poles on a date that does not require them', () => {
+    expect(openReserve().poles).toBeNull();
+    expect(openReserve({ poles: [pole] }).poles).toEqual([pole]);
+    expect(openReserve({ poles: [{}] }).status).toBe(400);
+  });
+
+  it('lets staff skip poles on a date that requires them, and still checks a sent pole', () => {
+    const required = session({ requirePoleSelection: true });
+    expect(decideStaffReserve({ session: required, alreadyReserved: false }).poles).toBeNull();
+    expect(decideStaffReserve({ session: required, alreadyReserved: false, poles: [pole] }).poles).toEqual([pole]);
+    expect(decideStaffReserve({ session: required, alreadyReserved: false, poles: [{}] }).status).toBe(400);
+  });
+});
+
 describe('decideStaffReserve', () => {
   const catalog = [
     { id: 3, key: 'allages', label: 'Open / All Ages' },
@@ -170,7 +234,7 @@ describe('decideStaffReserve', () => {
       note: null,
     };
     expect(decideReserve(hidden).status).toBe(404);
-    expect(decideStaffReserve(hidden)).toEqual({ ok: true, creditCost: 1, paymentStatus: null });
+    expect(decideStaffReserve(hidden)).toEqual({ ok: true, poles: null, creditCost: 1, paymentStatus: null });
 
     const late = {
       now: HOUR_BEFORE,
@@ -205,7 +269,7 @@ describe('decideStaffReserve', () => {
       note: null,
     };
     expect(decideReserve(ineligible).message).toBe('Emma is in Open / All Ages. This class is Elite Development.');
-    expect(decideStaffReserve(ineligible)).toEqual({ ok: true, creditCost: 1, paymentStatus: null });
+    expect(decideStaffReserve(ineligible)).toEqual({ ok: true, poles: null, creditCost: 1, paymentStatus: null });
 
     const lesson = staffReserve({
       session: session({ creditCost: 0, dollarCost: 40 }),

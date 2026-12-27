@@ -71,7 +71,8 @@ function spanCovered(grants, span) {
 }
 
 // Reservations still on the books from today forward. Canceled classes stay, marked canceled.
-// input: { today, reservations: [{ seriesId, occursOn, title, startTime, endTime, location, description, note, canceled }] }
+// input: { today, reservations: [{ seriesId, occursOn, title, startTime, endTime, location, description, note, canceled,
+// creditCost, dollarCost, requirePoleSelection }] }
 function presentUpcomingClasses(input) {
   const today = input.today;
   const classes = [];
@@ -91,6 +92,7 @@ function presentUpcomingClasses(input) {
       canceled: row.canceled === true,
       creditCost: row.creditCost == null ? 0 : Number(row.creditCost),
       dollarCost: row.dollarCost == null || row.dollarCost === '' ? null : Number(row.dollarCost),
+      requirePoleSelection: row.requirePoleSelection === true,
     });
   });
   classes.sort((a, b) => {

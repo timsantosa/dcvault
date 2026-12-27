@@ -27,6 +27,7 @@ const OVERRIDE_FIELDS = [
   'color',
   'note',
   'notifyCoachOnReserve',
+  'requirePoleSelection',
 ];
 
 const SESSION_FIELDS = [
@@ -46,6 +47,7 @@ const SESSION_FIELDS = [
   'color',
   'note',
   'notifyCoachOnReserve',
+  'requirePoleSelection',
 ];
 
 function expandClassOccurrences(input) {
@@ -296,6 +298,12 @@ function buildSession(series, occursOn, startTime, endTime, occurrence, slot) {
       session.locationAddress = place.locationAddress;
       return;
     }
+    if (field === 'requirePoleSelection') {
+      session.requirePoleSelection = Object.prototype.hasOwnProperty.call(overrides, field)
+        ? overrides[field] === true
+        : requiresPoles(series, slot);
+      return;
+    }
     session[field] = Object.prototype.hasOwnProperty.call(overrides, field) ? overrides[field] : series[field];
   });
   return session;
@@ -328,6 +336,16 @@ function slotPlace(slot) {
     location: name,
     locationAddress: slot.locationAddress == null ? null : slot.locationAddress,
   };
+}
+
+// L6. A weekday decides for a repeating series. A class that does not repeat
+// has no slot and reads the series. Off by default.
+function requiresPoles(series, slot) {
+  return slot ? isTrue(slot.requirePoleSelection) : isTrue(series.requirePoleSelection);
+}
+
+function isTrue(value) {
+  return value === true || value === 1 || value === '1';
 }
 
 function storedSlotPlace(slot) {
@@ -416,6 +434,9 @@ function assertOverrides(overrides) {
   }
   if (present.notifyCoachOnReserve != null) {
     assertBoolean(present.notifyCoachOnReserve, 'notifyCoachOnReserve');
+  }
+  if (present.requirePoleSelection != null) {
+    assertBoolean(present.requirePoleSelection, 'requirePoleSelection');
   }
   if (present.capacity != null) {
     assertCapacity(present.capacity);
@@ -648,6 +669,7 @@ const SERIES_COLUMNS = [
   'color',
   'note',
   'notifyCoachOnReserve',
+  'requirePoleSelection',
   'canceledAt',
   'deletedAt',
 ];
@@ -970,6 +992,7 @@ function finish(series, slots, occurrences, notifyRequested) {
         endTime: slot.endTime,
         location: place.location,
         locationAddress: place.locationAddress,
+        requirePoleSelection: isTrue(slot.requirePoleSelection),
       };
     }),
     coachIds: idNumbers(series.coachIds),
@@ -1032,7 +1055,8 @@ function buildOverrides(series, times, fields) {
       : field === 'endTime' ? times.endTime
         : field === 'location' ? times.location
           : field === 'locationAddress' ? times.locationAddress
-            : series[field];
+            : field === 'requirePoleSelection' ? times.requirePoleSelection
+              : series[field];
     if (!sameField(field, template, fields[field])) {
       overrides[field] = fields[field];
     }
@@ -1102,8 +1126,9 @@ function templateTimes(loaded, origin) {
     location: loaded.series.location,
     locationAddress: loaded.series.locationAddress,
   };
+  let slot = null;
   if (loaded.series.repeats) {
-    const slot = loaded.slots.filter((item) => item.weekday === weekdayOf(origin))[0];
+    slot = loaded.slots.filter((item) => item.weekday === weekdayOf(origin))[0] || null;
     if (slot) {
       startTime = slot.startTime;
       endTime = slot.endTime;
@@ -1118,6 +1143,7 @@ function templateTimes(loaded, origin) {
     endTime: endTime,
     location: place.location,
     locationAddress: place.locationAddress,
+    requirePoleSelection: requiresPoles(loaded.series, slot),
   };
 }
 
@@ -1155,6 +1181,7 @@ function readCurrent(current) {
           endTime: normalizeTime(slot.endTime, 'endTime'),
           location: place.location,
           locationAddress: place.locationAddress,
+          requirePoleSelection: isTrue(slot.requirePoleSelection),
         };
       }),
       occurrences: (current.occurrences || []).map(cloneOccurrence),
@@ -1187,6 +1214,7 @@ function normalizeStoredSeries(series) {
     color: series.color == null ? null : series.color,
     note: series.note == null ? null : series.note,
     notifyCoachOnReserve: series.notifyCoachOnReserve,
+    requirePoleSelection: isTrue(series.requirePoleSelection),
     canceledAt: series.canceledAt == null ? null : series.canceledAt,
     deletedAt: series.deletedAt == null ? null : series.deletedAt,
     coachIds: idNumbers(series.coachIds),
@@ -1271,6 +1299,9 @@ function readSeriesInput(input, known) {
     return groups;
   }
   const series = Object.assign({}, scalars.fields, {
+    // A repeating series reads its weekday rows, so a series value would only
+    // surface later if the class stopped repeating.
+    requirePoleSelection: input.repeats ? false : scalars.fields.requirePoleSelection,
     startsOn: startsOn,
     repeats: input.repeats,
     endsOn: endsOn,
@@ -1323,6 +1354,10 @@ function readScalars(input) {
   const notifyCoachOnReserve = readBoolean(input.notifyCoachOnReserve, 'notifyCoachOnReserve');
   if (!notifyCoachOnReserve.ok) {
     return notifyCoachOnReserve;
+  }
+  const requirePoleSelection = readOptionalBoolean(input.requirePoleSelection, 'requirePoleSelection');
+  if (!requirePoleSelection.ok) {
+    return requirePoleSelection;
   }
   const capacity = readCapacity(input.capacity);
   if (!capacity.ok) {
@@ -1396,6 +1431,7 @@ function readScalars(input) {
       color: color.value,
       note: note.value,
       notifyCoachOnReserve: notifyCoachOnReserve.value,
+      requirePoleSelection: requirePoleSelection.value,
     },
   };
 }
@@ -1416,6 +1452,10 @@ function readSlots(value) {
     if (!location.ok) {
       return location;
     }
+    const requirePoleSelection = readOptionalBoolean(slot.requirePoleSelection, 'requirePoleSelection');
+    if (!requirePoleSelection.ok) {
+      return requirePoleSelection;
+    }
     let locationAddress = null;
     if (location.value) {
       const address = readAddress(slot.locationAddress, 'locationAddress');
@@ -1430,6 +1470,7 @@ function readSlots(value) {
       endTime: normalizeTime(slot.endTime, 'endTime'),
       location: location.value,
       locationAddress: locationAddress,
+      requirePoleSelection: requirePoleSelection.value,
     });
   }
   slots.sort((a, b) => a.weekday - b.weekday);
@@ -1497,6 +1538,14 @@ function readOptionalText(value, name) {
   }
   const trimmed = value.trim();
   return { ok: true, value: trimmed ? trimmed : null };
+}
+
+// Missing means off, so an app that does not send the field keeps working.
+function readOptionalBoolean(value, name) {
+  if (value == null) {
+    return { ok: true, value: false };
+  }
+  return readBoolean(value, name);
 }
 
 function readBoolean(value, name) {

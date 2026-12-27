@@ -50,6 +50,7 @@ async function reserveClass(req, res, db) {
         spotsTaken: existing.length,
         alreadyReserved: existing.some((row) => row.athleteProfileId === profile.id),
         note: parsed.note,
+        poles: parsed.poles,
       });
       if (!decision.ok) {
         throw coded(decision.status, decision.message);
@@ -65,6 +66,7 @@ async function reserveClass(req, res, db) {
         classSeriesId: parsed.seriesId,
         occursOn: parsed.occursOn,
         note: decision.note,
+        poles: decision.poles,
         paymentStatus: decision.paymentStatus,
       }, { transaction: transaction });
 
@@ -83,6 +85,7 @@ async function reserveClass(req, res, db) {
         seriesId: reservation.classSeriesId,
         occursOn: parsed.occursOn,
         note: reservation.note,
+        poles: reservation.poles,
         paymentStatus: reservation.paymentStatus,
       };
       return { session: session, reservation: json };
@@ -122,6 +125,7 @@ async function reserveForAthlete(req, res, db) {
       const decision = decideStaffReserve({
         session: session,
         alreadyReserved: existing.some((row) => row.athleteProfileId === profile.id),
+        poles: parsed.poles,
       });
       if (!decision.ok) {
         throw coded(decision.status, decision.message);
@@ -137,6 +141,7 @@ async function reserveForAthlete(req, res, db) {
         classSeriesId: parsed.seriesId,
         occursOn: parsed.occursOn,
         note: null,
+        poles: decision.poles,
         paymentStatus: decision.paymentStatus,
         walkIn: false,
       }, { transaction: transaction });
@@ -156,6 +161,7 @@ async function reserveForAthlete(req, res, db) {
         seriesId: reservation.classSeriesId,
         occursOn: parsed.occursOn,
         note: reservation.note,
+        poles: reservation.poles,
         paymentStatus: reservation.paymentStatus,
         walkIn: false,
       };
@@ -348,7 +354,7 @@ function creditMessage(session, grants, allocations) {
   return creditShortfallReason(session, grants, new Date(), allocations) || 'Register to reserve';
 }
 
-// (body, withNote) -> { ok, athleteProfileId, seriesId, occursOn, note } or { ok: false, message }.
+// (body, withNote) -> { ok, athleteProfileId, seriesId, occursOn, note, poles } or { ok: false, message }.
 function readTarget(body, withNote) {
   if (!body || typeof body !== 'object') {
     return { ok: false, message: 'athleteProfileId is required' };
@@ -371,6 +377,7 @@ function readTarget(body, withNote) {
     seriesId: seriesId,
     occursOn: occursOn,
     note: withNote ? body.note : null,
+    poles: body.poles,
   };
 }
 

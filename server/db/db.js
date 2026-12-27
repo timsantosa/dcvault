@@ -844,6 +844,8 @@ columns.classSeries = {
   color: { type: Sequelize.STRING, allowNull: true },
   note: { type: Sequelize.TEXT, allowNull: true },
   notifyCoachOnReserve: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false },
+  // L6. Used by a class that does not repeat. A repeating series reads its slots.
+  requirePoleSelection: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false },
   canceledAt: { type: Sequelize.DATE, allowNull: true },
   deletedAt: { type: Sequelize.DATE, allowNull: true },
   createdByUserId: { type: Sequelize.INTEGER, allowNull: true },
@@ -856,6 +858,7 @@ columns.classSeriesSlots = {
   endTime: { type: Sequelize.TIME, allowNull: false },
   location: { type: Sequelize.STRING, allowNull: true },
   locationAddress: { type: Sequelize.JSON, allowNull: true },
+  requirePoleSelection: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false },
 };
 
 columns.classSeriesTrainingGroups = {
@@ -916,6 +919,8 @@ columns.classReservations = {
   classSeriesId: { type: Sequelize.INTEGER, allowNull: false },
   occursOn: { type: Sequelize.DATEONLY, allowNull: false },
   note: { type: Sequelize.TEXT, allowNull: true },
+  // L6. Ordered [{ poleId?, brand, lengthInches, weight }], copied at reserve.
+  poles: { type: Sequelize.JSON, allowNull: true },
   paymentStatus: { type: Sequelize.STRING, allowNull: true },
   checkedInAt: { type: Sequelize.DATE, allowNull: true },
   walkIn: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false },
