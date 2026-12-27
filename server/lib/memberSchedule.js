@@ -6,6 +6,7 @@
 const { isoDay, day } = require('./dates');
 const { creditChip, quarterSpan, grantBalance } = require('./creditInventory');
 const { eligibilityReason } = require('./eligibility');
+const { reservationEditBlock } = require('./reservations');
 
 const TIME_ZONE = 'America/New_York';
 const DAYS_BEHIND = 14;
@@ -114,7 +115,7 @@ function presentSession(session, grants, now, allocations, signup, notEligible) 
   const creditCost = numericCost(session.creditCost);
   const spotsTaken = signup ? Number(signup.spotsTaken) : 0;
   const reserved = signup ? signup.reserved === true : false;
-  const block = blockReason(session, grants, now, creditCost, allocations, spotsTaken, reserved, notEligible);
+  const block = blockReason(session, grants, now, allocations, spotsTaken, reserved, notEligible);
   return {
     seriesId: session.seriesId,
     occursOn: session.occursOn,
@@ -127,6 +128,8 @@ function presentSession(session, grants, now, allocations, signup, notEligible) 
     locationAddress: session.locationAddress == null ? null : session.locationAddress,
     note: session.note == null ? null : session.note,
     reservationNote: reservationNote(reserved, signup),
+    requirePoleSelection: session.requirePoleSelection === true,
+    reservationPoles: reserved && signup && Array.isArray(signup.poles) && signup.poles.length ? signup.poles : null,
     color: session.color == null || session.color === '' ? null : session.color,
     capacity: Number(session.capacity),
     spotsTaken: spotsTaken,
@@ -140,6 +143,11 @@ function presentSession(session, grants, now, allocations, signup, notEligible) 
     eligibilityReason: block === NOT_ELIGIBLE ? notEligible : null,
     cancellationNote: cancellationNote(session, reserved),
     cancellationBlock: cancellationBlock(session, now, reserved),
+    canEditReservation: reserved && reservationEditBlock({
+      session: session,
+      classStart: classStartInstant(session.occursOn, session.startTime),
+      now: now,
+    }) === null,
     reserved: reserved,
     attendance: attendanceMark(session, signup, nyDateString(now)),
     hidden: isOff(session.visible),
@@ -171,7 +179,7 @@ function attendanceMark(session, signup, today) {
   return 'missed';
 }
 
-function blockReason(session, grants, now, creditCost, allocations, spotsTaken, reserved, notEligible) {
+function blockReason(session, grants, now, allocations, spotsTaken, reserved, notEligible) {
   if (session.status === 'canceled') {
     return 'Canceled';
   }
@@ -184,17 +192,26 @@ function blockReason(session, grants, now, creditCost, allocations, spotsTaken, 
   if (notEligible) {
     return NOT_ELIGIBLE;
   }
-  const start = classStartInstant(session.occursOn, session.startTime);
   const cutoffMs = Number(session.reservationCutoffMinutes) * 60 * 1000;
+  const start = classStartInstant(session.occursOn, session.startTime);
   if (now.getTime() >= start.getTime() - cutoffMs) {
     return closedReason(Number(session.reservationCutoffMinutes));
   }
   if (!reserved && spotsTaken >= Number(session.capacity)) {
     return 'Class is full';
   }
-  if (reserved || creditCost === 0) {
+  return creditShortfallReason(session, grants, now, allocations);
+}
+
+// Why this athlete cannot cover the class. Null when the class is free or a
+// grant covers it. Ignores the cutoff, capacity, and whether the class is
+// hidden, so a staff reserve can say this after those checks have been skipped.
+function creditShortfallReason(session, grants, now, allocations) {
+  const creditCost = numericCost(session.creditCost);
+  if (creditCost === 0) {
     return null;
   }
+  const start = classStartInstant(session.occursOn, session.startTime);
   if (canAfford(creditCost, grants, start, allocations)) {
     return null;
   }
@@ -398,8 +415,8 @@ function addIsoDays(iso, days) {
   return utc.getUTCFullYear() + '-' + (month < 10 ? '0' : '') + month + '-' + (day < 10 ? '0' : '') + day;
 }
 
-// (reservation rows, profileId) -> [{ seriesId, occursOn, spotsTaken, reserved, checkedIn, note }].
-// note is this profile's signup note. Other athletes' notes stay off the schedule.
+// (reservation rows, profileId) -> [{ seriesId, occursOn, spotsTaken, reserved, checkedIn, note, poles }].
+// note and poles are this profile's. Other athletes' notes and poles stay off the schedule.
 function signupCounts(rows, profileId) {
   const grouped = {};
   rows.forEach((row) => {
@@ -413,6 +430,7 @@ function signupCounts(rows, profileId) {
         reserved: false,
         checkedIn: false,
         note: null,
+        poles: null,
       };
     }
     grouped[key].spotsTaken += 1;
@@ -420,6 +438,7 @@ function signupCounts(rows, profileId) {
       grouped[key].reserved = true;
       grouped[key].checkedIn = row.checkedInAt != null;
       grouped[key].note = row.note == null ? null : row.note;
+      grouped[key].poles = row.poles == null ? null : row.poles;
     }
   });
   return Object.keys(grouped).map((key) => grouped[key]);
@@ -429,6 +448,7 @@ module.exports = {
   memberScheduleRange,
   classStartInstant,
   presentMemberSchedule,
+  creditShortfallReason,
   attendanceMark,
   signupCounts,
   nyDateString,

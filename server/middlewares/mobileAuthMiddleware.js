@@ -1,6 +1,7 @@
 const jwt = require('jwt-simple');
 const config = require('../config/config');
 const { isValidId } = require('../lib/helpers');
+const { hasPermission, ownsAthleteProfile } = require('../lib/permissions');
 
 function authenticateJWT(req, res, next) {
   const authBearer = req.headers?.authorization;
@@ -66,26 +67,13 @@ function authenticateJWT(req, res, next) {
 
 const checkPermission = (requiredPermission) => {
   return (req, res, next) => {
-    if (!req.user || !req.user.permissions?.includes(requiredPermission)) {
+    if (!hasPermission(req.user, requiredPermission)) {
       console.warn("User does not have required permission: ", requiredPermission);
       return res.status(403).json({ ok: false, message: 'Forbidden: Insufficient permissions' });
     }
     next();
   };
 };
-
-function athleteProfileBelongsToUser(athleteProfileId, user) {
-  if (user.athleteProfileIds && Array.isArray(user.athleteProfileIds)) {
-    return user.athleteProfileIds.includes(athleteProfileId) ||
-           user.athleteProfileIds.includes(Number(athleteProfileId));
-  }
-
-  if (user.athleteProfileId) {
-    console.warn('User does not have athleteProfileIds, but has athleteProfileId');
-    return user.athleteProfileId === athleteProfileId || user.athleteProfileId === Number(athleteProfileId);
-  }
-  return false;
-}
 
 function checkOwnAthleteProfile(req, res, next) {
   const user = req.user;
@@ -94,7 +82,7 @@ function checkOwnAthleteProfile(req, res, next) {
     return res.status(400).json({ ok: false, message: 'Bad request' });
   }
 
-  if (!athleteProfileBelongsToUser(athleteProfileId, user)) {
+  if (!ownsAthleteProfile(user, athleteProfileId)) {
     return res.status(403).json({ ok: false, message: 'Forbidden - Athlete profile does not belong to user' });
   }
   next();
@@ -117,12 +105,12 @@ function checkOwnAthleteProfileOrPermission(req, res, next, permission) {
   }
 
   // Check if user has the required permission
-  if (user.permissions.includes(permission)) {
+  if (hasPermission(user, permission)) {
     return next();
   }
 
   // Check if user has access to this specific athlete profile
-  if (!athleteProfileBelongsToUser(athleteProfileId, user)) {
+  if (!ownsAthleteProfile(user, athleteProfileId)) {
     return res.status(403).json({ ok: false, message: 'Forbidden - No access to this athlete profile' });
   }
 
@@ -153,7 +141,7 @@ function checkOwnUserOrPermission(req, res, next, permission) {
   }
 
   // Check if user has the required permission
-  if (user.permissions?.includes(permission)) {
+  if (hasPermission(user, permission)) {
     return next();
   }
 
@@ -175,12 +163,12 @@ function checkOwnUserOrProfileOrPermission(req, res, next, permission) {
   }
 
   // Check if user has the required permission
-  if (user.permissions.includes(permission)) {
+  if (hasPermission(user, permission)) {
     return next();
   }
 
   // Check if user has access to this specific athlete profile
-  if (athleteProfileId && athleteProfileBelongsToUser(athleteProfileId, user)) {
+  if (ownsAthleteProfile(user, athleteProfileId)) {
     return next();
   }
 
@@ -197,7 +185,6 @@ module.exports = {
   authenticateJWT,
   checkPermission,
   checkOwnUser,
-  athleteProfileBelongsToUser,
   checkOwnAthleteProfileOrPermission,
   checkOwnUserOrPermission,
   checkOwnUserOrProfileOrPermission,

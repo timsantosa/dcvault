@@ -1,14 +1,4 @@
-// Only works for mobile users
-// Example usage:
-// if (hasPermission(user, 'accessContactInfo')) {
-//   console.log('User can access contact info');
-// } else {
-//   console.log('Permission denied');
-
-// const { checkPermission } = require("../middlewares/mobileAuthMiddleware");
-
-// }
-// const hasPermission = (user, key) => user.permissions?.includes(key);
+// Permission checks on a user live in server/lib/permissions.js.
 
 async function getPermissionsForRole(req, res, db) {
     try {

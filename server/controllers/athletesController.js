@@ -6,17 +6,21 @@ const {
   getPersonalBestForVaultScope,
   sortProfilesByPR,
   isAthleteProfileActive,
-  isPurchaseActiveForCurrentYear,
   assignRanksWithTies,
   cloneProfilesForRanking,
   filterPersonalRecordsForRanking,
 } = require('../utils/rankingUtils');
-const { athleteProfileBelongsToUser } = require('../middlewares/mobileAuthMiddleware');
+const { hasPermission, ownsAthleteProfileOrHasPermission } = require('../lib/permissions');
+const { activeAthleteIds, loadQuarterActivity } = require('../lib/activeStatus');
 const NotificationUtils = require('../utils/notificationUtils');
 const {
-  readTrainingGroupIds,
   trainingGroupsByProfileId,
+  addGroupsForLinkedAthlete,
+  isSameAccount,
+  shouldAddDerivedGroups,
 } = require('../lib/athleteTrainingGroups');
+const { athleteLinkError } = require('../lib/athleteLink');
+const { callerId, parseId, readIdList } = require('../lib/ids');
 
 function parseWorldAthleticsNumberForWrite(raw) {
   if (raw === undefined) {
@@ -92,9 +96,7 @@ async function trainingGroupWrite(db, user, profileData) {
   if (!profileData || profileData.trainingGroupIds === undefined) {
     return { write: false };
   }
-  const permissions = user && user.permissions;
-  const allowed = Array.isArray(permissions) && permissions.includes('edit_training_group');
-  if (!allowed) {
+  if (!hasPermission(user, 'edit_training_group')) {
     return { write: false };
   }
   const requested = profileData.trainingGroupIds;
@@ -115,7 +117,7 @@ async function trainingGroupWrite(db, user, profileData) {
       knownIds = rows.map((row) => Number(row.id));
     }
   }
-  const parsed = readTrainingGroupIds(requested, knownIds);
+  const parsed = readIdList(requested, 'training group', knownIds);
   if (!parsed.ok) {
     return { error: parsed.message };
   }
@@ -178,6 +180,16 @@ async function createProfile(req, res, db) {
       });
     }
 
+    const linkError = await athleteLinkError(db, {
+      athleteId: newProfileData.associatedAthleteId,
+      currentAthleteId: null,
+      profileUserId: actualUserId,
+      canEditOthers: hasPermission(userSendingRequest, 'edit_others_profiles'),
+    });
+    if (linkError) {
+      return res.status(linkError.status).json({ ok: false, message: linkError.message });
+    }
+
     if (newProfileData.associatedAthleteId) {
       const existingProfile = await db.tables.AthleteProfiles.findOne({
         where: { athleteId: newProfileData.associatedAthleteId }
@@ -206,7 +218,7 @@ async function createProfile(req, res, db) {
       vaultAssociationId: newProfileData.vaultAssociationId ?? null,
     }
 
-    if (userSendingRequest.permissions?.includes('manage_active_profiles')) {
+    if (hasPermission(userSendingRequest, 'manage_active_profiles')) {
       athleteProfileData.alwaysActiveOverride = newProfileData.alwaysActiveOverride;
     }
 
@@ -227,6 +239,16 @@ async function createProfile(req, res, db) {
       const created = await db.tables.AthleteProfiles.create(athleteProfileData, { transaction: transaction });
       if (groupWrite.write) {
         await replaceProfileTrainingGroups(db, created.id, groupWrite.ids, transaction);
+      }
+      if (shouldAddDerivedGroups({ groupsWritten: groupWrite.write, isCreate: true })) {
+        await addGroupsForLinkedAthlete(db, {
+          profileId: created.id,
+          athleteId: created.athleteId,
+          profileUserId: created.userId,
+          isNew: true,
+          canEditOthers: hasPermission(userSendingRequest, 'edit_others_profiles'),
+          transaction: transaction,
+        });
       }
       return created;
     });
@@ -279,6 +301,16 @@ async function updateProfile(req, res, db) {
       return res.status(404).json({ ok: false, message: 'Athlete profile not found' });
     }
 
+    const linkError = await athleteLinkError(db, {
+      athleteId: newProfileData.associatedAthleteId,
+      currentAthleteId: existingProfile.athleteId,
+      profileUserId: existingProfile.userId,
+      canEditOthers: hasPermission(userSendingRequest, 'edit_others_profiles'),
+    });
+    if (linkError) {
+      return res.status(linkError.status).json({ ok: false, message: linkError.message });
+    }
+
     if (newProfileData.associatedAthleteId) {
       const existingProfile = await db.tables.AthleteProfiles.findOne({
         where: { athleteId: newProfileData.associatedAthleteId }
@@ -304,11 +336,11 @@ async function updateProfile(req, res, db) {
       vaultAssociationId: newProfileData.vaultAssociationId ?? null,
     }
 
-    if (userSendingRequest.permissions?.includes('manage_active_profiles')) {
+    if (hasPermission(userSendingRequest, 'manage_active_profiles')) {
       athleteProfileData.alwaysActiveOverride = newProfileData.alwaysActiveOverride;
     }
 
-    if (userSendingRequest.permissions?.includes('edit_others_profiles')) {
+    if (hasPermission(userSendingRequest, 'edit_others_profiles')) {
       athleteProfileData.userId = newUserId;
     }
 
@@ -325,11 +357,24 @@ async function updateProfile(req, res, db) {
       return res.status(400).json({ ok: false, message: groupWrite.error });
     }
 
+    const previousAthleteId = parseId(existingProfile.athleteId);
+    const nextAthleteId = parseId(newProfileData.associatedAthleteId);
+    const athleteLinkChanged = nextAthleteId != null && nextAthleteId !== previousAthleteId;
+
     // Update existing profile
     await db.tables.schema.transaction(async (transaction) => {
       await existingProfile.update(athleteProfileData, { transaction: transaction });
       if (groupWrite.write) {
         await replaceProfileTrainingGroups(db, existingProfile.id, groupWrite.ids, transaction);
+      }
+      if (shouldAddDerivedGroups({ groupsWritten: groupWrite.write, athleteLinkChanged: athleteLinkChanged })) {
+        await addGroupsForLinkedAthlete(db, {
+          profileId: existingProfile.id,
+          athleteId: nextAthleteId,
+          profileUserId: existingProfile.userId,
+          canEditOthers: hasPermission(userSendingRequest, 'edit_others_profiles'),
+          transaction: transaction,
+        });
       }
     });
 
@@ -361,7 +406,7 @@ const getProfile = async (req, res, db) => {
       'gender', 'alwaysActiveOverride', 'userId',
       'athleteId', 'vaultAssociationId',
       'worldAthleticsNumber'];
-    const userHasFullAccess = athleteProfileBelongsToUser(athleteProfileId, user) || user.permissions?.includes('view_contact_info');
+    const userHasFullAccess = ownsAthleteProfileOrHasPermission(user, athleteProfileId, 'view_contact_info');
     if (userHasFullAccess) {
       // attributes.push('email', ) //TODO: add any restricted columns here
     }
@@ -585,9 +630,7 @@ const getProfiles = async (req, res, db) => {
       return res.status(400).json({ ok: false, message: walkInSearch.message });
     }
     if (walkInSearch.active) {
-      const permissions = req.user && req.user.permissions;
-      const canCheckIn = Array.isArray(permissions) && permissions.includes('manage_attendance');
-      if (!canCheckIn) {
+      if (!hasPermission(req.user, 'manage_attendance', 'manage_classes')) {
         return res.status(403).json({ ok: false, message: 'Forbidden: Insufficient permissions' });
       }
     }
@@ -728,7 +771,7 @@ const getRankedProfiles = async (req, res, db) => {
     }
 
     // Helper function to build base where clause (without search filters)
-    const buildBaseWhereClause = (athleteActiveStatus) => {
+    const buildBaseWhereClause = (activeIds) => {
       const baseWhereClause = {};
       if (gender) {
         baseWhereClause.gender = gender;
@@ -740,7 +783,7 @@ const getRankedProfiles = async (req, res, db) => {
             { alwaysActiveOverride: true },
             {
               athleteId: {
-                [db.tables.schema.Sequelize.Op.in]: Array.from(athleteActiveStatus.keys())
+                [db.tables.schema.Sequelize.Op.in]: Array.from(activeIds)
               }
             }
           ]
@@ -750,41 +793,11 @@ const getRankedProfiles = async (req, res, db) => {
       return baseWhereClause;
     };
 
-    // Only query purchases and add active status conditions if not requesting all time
-    let athleteActiveStatus = new Map();
-    if (!allTime) {
-      // Get current quarter info
-      const currentQuarter = helpers.getCurrentQuarter();
-      const currentYear = new Date().getFullYear();
-
-      // Get all purchases for the current quarter
-      const purchases = await db.tables.Purchases.findAll({
-        where: {
-          quarter: currentQuarter
-        }
-      });
-
-      // TODO: maybe get rid of this map and instead find distinct latest purchases for each athlete in sql?
-      // Create a map of athleteId to active status
-      // Group by athleteId and keep only the latest purchase for each athlete
-      const latestPurchasesByAthlete = new Map();
-      purchases.forEach(purchase => {
-        const existing = latestPurchasesByAthlete.get(purchase.athleteId);
-        if (!existing || new Date(purchase.createdAt) > new Date(existing.createdAt)) {
-          latestPurchasesByAthlete.set(purchase.athleteId, purchase);
-        }
-      });
-
-      // Check if each latest purchase is active for current year
-      latestPurchasesByAthlete.forEach((purchase, athleteId) => {
-        if (isPurchaseActiveForCurrentYear(purchase, currentQuarter, currentYear)) {
-          athleteActiveStatus.set(athleteId, true);
-        }
-      });
-    }
+    // Active filter (L63): one grant query and one purchase query for the quarter.
+    const activeIds = allTime ? new Set() : activeAthleteIds(await loadQuarterActivity(db, new Date()));
 
     // Build base where clause
-    const baseWhereClause = buildBaseWhereClause(athleteActiveStatus);
+    const baseWhereClause = buildBaseWhereClause(activeIds);
 
     let whereClause = { ...baseWhereClause };
     if (search) {
@@ -878,7 +891,7 @@ const getRankedProfiles = async (req, res, db) => {
 
       // Determine active status
       const isActiveMember = profile.alwaysActiveOverride || 
-                      (profile.athleteId && athleteActiveStatus.get(profile.athleteId));
+                      (profile.athleteId && activeIds.has(profile.athleteId));
 
       // Get medal counts for this profile
       const medalCounts = medalCountsMap.get(profile.id) || { gold: 0, silver: 0, bronze: 0 };
@@ -1014,7 +1027,12 @@ async function getRegisteredAthlete(req, res, db) {
     }
 
     const athlete = await db.tables.Athletes.findByPk(athleteId);
-    if (!athlete) {
+    // The full row has medical and emergency details. Another account's athlete is the
+    // same 404 as a missing one, so ids cannot be probed.
+    const allowed = athlete && (
+      hasPermission(req.user, 'manage_roles') || isSameAccount(athlete.userId, callerId(req))
+    );
+    if (!allowed) {
       return res.status(404).json({ ok: false, message: 'Athlete not found' });
     }
 
@@ -1081,10 +1099,13 @@ async function autoAssignAthleteId(profile, db) {
     const availableAthlete = matchingAthletes.find(athlete => !usedIds.has(athlete.id));
 
     if (availableAthlete) {
-      // Update the profile with the athleteId
       await profile.update({ athleteId: availableAthlete.id });
+      await addGroupsForLinkedAthlete(db, {
+        profileId: profile.id,
+        athleteId: availableAthlete.id,
+        profileUserId: profile.userId,
+      });
       console.log(`Auto-assigned athleteId ${availableAthlete.id} to profile ${profile.id}`);
-      // Reload to get updated data
       await profile.reload();
     }
 

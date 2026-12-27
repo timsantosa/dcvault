@@ -3,6 +3,7 @@
 const { grantBalance, allocateForReservation, seasonOf, resolveSeasonWindow } = require('./creditInventory');
 const { eligibilityReason } = require('./eligibility');
 const { day } = require('./dates');
+const { hasPermission } = require('./permissions');
 
 // Check-in rules. Callers load rows and write them. Dates on a class are
 // YYYY-MM-DD in America/New_York. Marking present does not move a credit.
@@ -83,7 +84,8 @@ function decideWalkIn(input) {
 }
 
 // List counts for one session. reservations carry id, athleteProfileId,
-// firstName, lastName, profileImage, walkIn, checkedInAt, trainingGroups, and note.
+// firstName, lastName, profileImage, walkIn, checkedInAt, trainingGroups, note,
+// and poles (L6, null when none).
 // reservedCount
 // leaves walk-ins out. presentCount includes a walk-in who is checked in.
 // Athletes are the reserved people first, then walk-ins, by last name, first
@@ -125,6 +127,7 @@ function toAthlete(row) {
     checkedInAt: checkedInAt,
     trainingGroups: Array.isArray(row.trainingGroups) ? row.trainingGroups : [],
     note: visibleNote(row.note),
+    poles: Array.isArray(row.poles) && row.poles.length ? row.poles : null,
   };
 }
 
@@ -289,9 +292,8 @@ function wholeCost(value) {
 // can read a class members can see. A hidden class they cannot see is 404.
 // Anyone else is 403.
 function canReadCheckInList(input) {
-  const permissions = Array.isArray(input.permissions) ? input.permissions : [];
   const hidden = isOff(input.visible);
-  const has = (key) => permissions.includes(key);
+  const has = (key) => hasPermission(input, key);
   if (has('manage_attendance')) {
     return { ok: true };
   }

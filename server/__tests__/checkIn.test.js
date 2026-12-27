@@ -270,6 +270,22 @@ describe('presentCheckIn', () => {
     expect(listed.athletes[1].note).toBeNull();
   });
 
+  it('copies poles in order and drops an empty list', () => {
+    const poles = [
+      { poleId: 3, brand: 'UCS', lengthInches: 168, weight: 150 },
+      { brand: 'Pacer', lengthInches: 156, weight: 140 },
+    ];
+    const listed = presentCheckIn([
+      { id: 2, athleteProfileId: 5, firstName: 'Emma', lastName: 'Dunne', walkIn: false, checkedInAt: null, poles: poles },
+      { id: 3, athleteProfileId: 9, firstName: 'Ben', lastName: 'Lee', walkIn: false, checkedInAt: null, poles: [] },
+      { id: 4, athleteProfileId: 7, firstName: 'Cy', lastName: 'Moe', walkIn: false, checkedInAt: null },
+    ]);
+
+    expect(listed.athletes[0].poles).toEqual(poles);
+    expect(listed.athletes[1].poles).toBeNull();
+    expect(listed.athletes[2].poles).toBeNull();
+  });
+
   it('returns zeros for an empty session', () => {
     expect(presentCheckIn([])).toEqual({
       reservedCount: 0,

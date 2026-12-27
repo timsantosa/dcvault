@@ -16,10 +16,10 @@ function plan(extra) {
 
 describe('canMessageClass', () => {
   it('allows class editors and check-in staff', () => {
-    expect(canMessageClass(['manage_classes'])).toBe(true);
-    expect(canMessageClass(['manage_attendance'])).toBe(true);
-    expect(canMessageClass(['manage_conversations'])).toBe(false);
-    expect(canMessageClass([])).toBe(false);
+    expect(canMessageClass({ permissions: ['manage_classes'] })).toBe(true);
+    expect(canMessageClass({ permissions: ['manage_attendance'] })).toBe(true);
+    expect(canMessageClass({ permissions: ['manage_conversations'] })).toBe(false);
+    expect(canMessageClass({ permissions: [] })).toBe(false);
     expect(canMessageClass(undefined)).toBe(false);
   });
 });

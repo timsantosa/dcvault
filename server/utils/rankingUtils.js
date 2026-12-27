@@ -1,4 +1,4 @@
-const helpers = require('../lib/helpers');
+const { isAthleteActive } = require('../lib/activeStatus');
 
 /**
  * Get the best personal record from a collection of personal records
@@ -104,55 +104,9 @@ function sortProfilesByPR(profiles) {
   });
 }
 
-// TODO: this will change once we are counting classes.
-async function isAthleteProfileActive(athleteProfile, db) {
-  // If marked as always active, return true
-  if (athleteProfile.alwaysActiveOverride) {
-    return true;
-  }
-
-  // If no associated athlete, return false
-  if (!athleteProfile.athleteId) {
-    return false;
-  }
-
-  // Get current quarter info
-  const currentQuarter = helpers.getCurrentQuarter();
-  const currentYear = new Date().getFullYear();
-
-  // Check for active purchase - get the latest one for this quarter
-  const activePurchase = await db.tables.Purchases.findOne({
-    where: {
-      athleteId: athleteProfile.athleteId,
-      quarter: currentQuarter
-    },
-    order: [['createdAt', 'DESC']] // Get the most recent purchase
-  });
-
-  if (!activePurchase) {
-    return false;
-  }
-
-  // Check if purchase is for current year
-  return isPurchaseActiveForCurrentYear(activePurchase, currentQuarter, currentYear);
-}
-
-/**
- * Helper function to check if a purchase is active for the current year/quarter
- * @param {Object} purchase - Purchase object
- * @param {string} currentQuarter - Current quarter ('winter', 'spring', 'summer', 'fall')
- * @param {number} currentYear - Current year
- * @returns {boolean} Whether the purchase is active for the current year
- */
-function isPurchaseActiveForCurrentYear(purchase, currentQuarter, currentYear) {
-  const purchaseYear = new Date(purchase.createdAt).getFullYear();
-  
-  // Special handling for winter quarter which spans years
-  if (currentQuarter === 'winter') {
-    return purchaseYear === currentYear || purchaseYear + 1 === currentYear;
-  }
-  
-  return purchaseYear === currentYear;
+// Active for the current quarter (L63). The rule lives in server/lib/activeStatus.js.
+function isAthleteProfileActive(athleteProfile, db) {
+  return isAthleteActive(athleteProfile, db, new Date());
 }
 
 /**
@@ -273,7 +227,6 @@ module.exports = {
   cloneProfilesForRanking,
   sortProfilesByPR,
   isAthleteProfileActive,
-  isPurchaseActiveForCurrentYear,
   shouldProfilesBeTied,
   assignRanksWithTies,
 };

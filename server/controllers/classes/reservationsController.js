@@ -1,9 +1,20 @@
 'use strict';
 
-const { allocateForReservation } = require('../../lib/creditInventory');
-const { presentMemberSchedule, classStartInstant } = require('../../lib/memberSchedule');
-const { decideReserve, cancelAccess, decideMemberCancel, sessionOnDate } = require('../../lib/reservations');
-const { loadClassGraph } = require('./classesController');
+const { allocateForReservation, heldTotal } = require('../../lib/creditInventory');
+const { creditShortfallReason, classStartInstant } = require('../../lib/memberSchedule');
+const { callerId } = require('../../lib/ids');
+const { hasPermission, ownsAthleteProfile } = require('../../lib/permissions');
+const { staffCancelNotice, coachReserveNotice } = require('../../lib/classNotices');
+const { postAthleteNotice } = require('../../utils/messagesUtils');
+const {
+  decideReserve,
+  decideStaffReserve,
+  cancelAccess,
+  decideMemberCancel,
+  decideReservationEdit,
+  sessionOnDate,
+} = require('../../lib/reservations');
+const { loadClassGraph, sendClassNotices } = require('./classesController');
 const { loadEligibilityInput } = require('../../lib/athleteTrainingGroups');
 
 async function reserveClass(req, res, db) {
@@ -24,7 +35,7 @@ async function reserveClass(req, res, db) {
     }
 
     const eligibility = await loadEligibilityInput(db, profile);
-    const created = await db.tables.schema.transaction(async (transaction) => {
+    const { reservation: created, session } = await db.tables.schema.transaction(async (transaction) => {
       const session = await lockedSession(db, parsed.seriesId, parsed.occursOn, transaction);
       const existing = await db.tables.ClassReservations.findAll({
         where: { classSeriesId: parsed.seriesId, occursOn: parsed.occursOn },
@@ -40,6 +51,7 @@ async function reserveClass(req, res, db) {
         spotsTaken: existing.length,
         alreadyReserved: existing.some((row) => row.athleteProfileId === profile.id),
         note: parsed.note,
+        poles: parsed.poles,
       });
       if (!decision.ok) {
         throw coded(decision.status, decision.message);
@@ -55,6 +67,7 @@ async function reserveClass(req, res, db) {
         classSeriesId: parsed.seriesId,
         occursOn: parsed.occursOn,
         note: decision.note,
+        poles: decision.poles,
         paymentStatus: decision.paymentStatus,
       }, { transaction: transaction });
 
@@ -67,19 +80,152 @@ async function reserveClass(req, res, db) {
         }, { transaction: transaction });
       }
 
-      return {
+      const json = {
         id: reservation.id,
         athleteProfileId: reservation.athleteProfileId,
         seriesId: reservation.classSeriesId,
         occursOn: parsed.occursOn,
         note: reservation.note,
+        poles: reservation.poles,
         paymentStatus: reservation.paymentStatus,
       };
+      return { session: session, reservation: json };
     });
 
     res.status(201).json({ ok: true, reservation: created });
+    await sendCoachReserveNotices(db, req.user, profile, session);
   } catch (error) {
     sendError(res, error, 'Error in reserveClass:');
+  }
+}
+
+async function reserveForAthlete(req, res, db) {
+  try {
+    const parsed = readTarget(req.body, false);
+    if (!parsed.ok) {
+      return res.status(400).json({ ok: false, message: parsed.message });
+    }
+    const userId = callerId(req);
+    if (!userId) {
+      return res.status(401).json({ ok: false, message: 'Unauthorized' });
+    }
+    const profile = await db.tables.AthleteProfiles.findOne({
+      where: { id: parsed.athleteProfileId },
+    });
+    if (!profile) {
+      return res.status(404).json({ ok: false, message: 'Athlete profile not found.' });
+    }
+
+    const { reservation: created, session } = await db.tables.schema.transaction(async (transaction) => {
+      const session = await lockedSession(db, parsed.seriesId, parsed.occursOn, transaction);
+      const existing = await db.tables.ClassReservations.findAll({
+        where: { classSeriesId: parsed.seriesId, occursOn: parsed.occursOn },
+        transaction: transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      const decision = decideStaffReserve({
+        session: session,
+        alreadyReserved: existing.some((row) => row.athleteProfileId === profile.id),
+        poles: parsed.poles,
+      });
+      if (!decision.ok) {
+        throw coded(decision.status, decision.message);
+      }
+
+      let allocated = [];
+      if (decision.creditCost > 0) {
+        allocated = await takeCredits(db, profile, session, decision.creditCost, transaction);
+      }
+
+      const reservation = await db.tables.ClassReservations.create({
+        athleteProfileId: profile.id,
+        classSeriesId: parsed.seriesId,
+        occursOn: parsed.occursOn,
+        note: null,
+        poles: decision.poles,
+        paymentStatus: decision.paymentStatus,
+        walkIn: false,
+      }, { transaction: transaction });
+
+      for (let i = 0; i < allocated.length; i += 1) {
+        await db.tables.CreditAllocations.create({
+          reservationId: reservation.id,
+          creditGrantId: allocated[i].creditGrantId,
+          amount: allocated[i].amount,
+          holding: true,
+        }, { transaction: transaction });
+      }
+
+      const json = {
+        id: reservation.id,
+        athleteProfileId: reservation.athleteProfileId,
+        seriesId: reservation.classSeriesId,
+        occursOn: parsed.occursOn,
+        note: reservation.note,
+        poles: reservation.poles,
+        paymentStatus: reservation.paymentStatus,
+        walkIn: false,
+      };
+      return { session: session, reservation: json };
+    });
+
+    res.status(201).json({ ok: true, reservation: created });
+    await sendCoachReserveNotices(db, req.user, profile, session);
+  } catch (error) {
+    sendError(res, error, 'Error in reserveForAthlete:');
+  }
+}
+
+// Replaces the note and poles on the caller's own reservation. The credit hold,
+// payment status, and spot do not change.
+async function updateReservation(req, res, db) {
+  try {
+    const parsed = readTarget(req.body, true);
+    if (!parsed.ok) {
+      return res.status(400).json({ ok: false, message: parsed.message });
+    }
+    const userId = callerId(req);
+    if (!userId) {
+      return res.status(401).json({ ok: false, message: 'Unauthorized' });
+    }
+    const profile = await db.tables.AthleteProfiles.findOne({
+      where: { id: parsed.athleteProfileId, userId: userId },
+    });
+    if (!profile) {
+      return res.status(404).json({ ok: false, message: 'Athlete profile not found.' });
+    }
+
+    await db.tables.schema.transaction(async (transaction) => {
+      const session = await lockedSession(db, parsed.seriesId, parsed.occursOn, transaction);
+      const reservation = await db.tables.ClassReservations.findOne({
+        where: {
+          athleteProfileId: profile.id,
+          classSeriesId: parsed.seriesId,
+          occursOn: parsed.occursOn,
+        },
+        transaction: transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      const decision = decideReservationEdit({
+        now: new Date(),
+        classStart: classStartInstant(session.occursOn, session.startTime),
+        session: session,
+        reservation: reservation,
+        note: parsed.note,
+        poles: parsed.poles,
+      });
+      if (!decision.ok) {
+        throw coded(decision.status, decision.message);
+      }
+      await reservation.update(
+        { note: decision.note, poles: decision.poles },
+        { transaction: transaction }
+      );
+    });
+
+    res.json({ ok: true });
+  } catch (error) {
+    sendError(res, error, 'Error in updateReservation:');
   }
 }
 
@@ -93,8 +239,7 @@ async function cancelReservation(req, res, db) {
     if (!userId) {
       return res.status(401).json({ ok: false, message: 'Unauthorized' });
     }
-    const permissions = req.user && req.user.permissions;
-    const staff = Array.isArray(permissions) && permissions.includes('manage_classes');
+    const staff = hasPermission(req.user, 'manage_classes');
     const where = { id: parsed.athleteProfileId };
     if (!staff) {
       where.userId = userId;
@@ -103,15 +248,16 @@ async function cancelReservation(req, res, db) {
     if (!profile) {
       return res.status(404).json({ ok: false, message: 'Athlete profile not found.' });
     }
-    const access = cancelAccess({
-      permissions: permissions,
-      ownsProfile: Number(profile.userId) === userId,
-    });
+    const access = cancelAccess(req.user, Number(profile.userId) === userId);
     if (!access.ok) {
       return res.status(access.status).json({ ok: false, message: access.message });
     }
+    const senderId = parseInt(req.body && req.body.senderAthleteProfileId, 10);
+    if (access.notify && !ownsAthleteProfile(req.user, senderId)) {
+      return res.status(400).json({ ok: false, message: 'senderAthleteProfileId is required' });
+    }
 
-    await db.tables.schema.transaction(async (transaction) => {
+    const canceled = await db.tables.schema.transaction(async (transaction) => {
       const session = await lockedSession(db, parsed.seriesId, parsed.occursOn, transaction);
       const reservation = await db.tables.ClassReservations.findOne({
         where: {
@@ -132,16 +278,78 @@ async function cancelReservation(req, res, db) {
       if (!decision.ok) {
         throw coded(decision.status, decision.message);
       }
+      const allocations = await db.tables.CreditAllocations.findAll({
+        where: { reservationId: reservation.id },
+        transaction: transaction,
+      });
       await db.tables.CreditAllocations.destroy({
         where: { reservationId: reservation.id },
         transaction: transaction,
       });
       await reservation.destroy({ transaction: transaction });
+      return { session: session, returned: heldTotal(allocations) };
     });
 
-    res.json({ ok: true });
+    let notified = 0;
+    if (access.notify) {
+      notified = await sendStaffCancelNotice(db, profile.id, senderId, parsed.seriesId, canceled);
+    }
+    res.json({ ok: true, notified: notified });
   } catch (error) {
     sendError(res, error, 'Error in cancelReservation:');
+  }
+}
+
+// A failed send does not undo the cancel. Returns 1 when the message was saved.
+async function sendStaffCancelNotice(db, athleteProfileId, senderId, seriesId, canceled) {
+  const notice = staffCancelNotice({
+    title: canceled.session.title,
+    seriesId: seriesId,
+    occursOn: canceled.session.occursOn,
+    startTime: canceled.session.startTime,
+    returned: canceled.returned,
+  });
+  try {
+    await postAthleteNotice(db, {
+      athleteProfileId: athleteProfileId,
+      senderId: senderId,
+      summary: notice.summary,
+      body: notice.body,
+    });
+    return 1;
+  } catch (error) {
+    console.error('Error sending staff cancel notice:', error);
+    return 0;
+  }
+}
+
+// When the class asks for it, each coach on that date gets one message in their
+// Notifications conversation, sent as the athlete who was reserved. Runs after the
+// 201, so it never throws. Coaches who reserved, for themselves or for someone
+// else, are not told about their own reserve.
+async function sendCoachReserveNotices(db, user, profile, session) {
+  try {
+    const notice = coachReserveNotice({
+      notify: session.notifyCoachOnReserve,
+      coachIds: (session.coachIds || []).filter((id) => !ownsAthleteProfile(user, id)),
+      reservedProfileId: profile.id,
+      athleteName: [profile.firstName, profile.lastName].filter(Boolean).join(' '),
+      title: session.title,
+      seriesId: session.seriesId,
+      occursOn: session.occursOn,
+      startTime: session.startTime,
+    });
+    if (!notice) {
+      return;
+    }
+    const notices = notice.coachIds.map((coachId) => ({
+      athleteProfileId: coachId,
+      summary: notice.summary,
+      body: notice.body,
+    }));
+    await sendClassNotices(db, notices, profile.id);
+  } catch (error) {
+    console.error('Error sending coach reserve notices:', error);
   }
 }
 
@@ -197,17 +405,10 @@ async function takeCredits(db, profile, session, creditCost, transaction) {
 
 // (session, grants, allocations) -> block-reason string.
 function creditMessage(session, grants, allocations) {
-  const presented = presentMemberSchedule({
-    now: new Date(),
-    grants: grants,
-    allocations: allocations,
-    sessions: [session],
-  });
-  const reason = presented.sessions[0] && presented.sessions[0].blockReason;
-  return reason || 'Register to reserve';
+  return creditShortfallReason(session, grants, new Date(), allocations) || 'Register to reserve';
 }
 
-// (body, withNote) -> { ok, athleteProfileId, seriesId, occursOn, note } or { ok: false, message }.
+// (body, withNote) -> { ok, athleteProfileId, seriesId, occursOn, note, poles } or { ok: false, message }.
 function readTarget(body, withNote) {
   if (!body || typeof body !== 'object') {
     return { ok: false, message: 'athleteProfileId is required' };
@@ -230,6 +431,7 @@ function readTarget(body, withNote) {
     seriesId: seriesId,
     occursOn: occursOn,
     note: withNote ? body.note : null,
+    poles: body.poles,
   };
 }
 
@@ -266,18 +468,6 @@ function coded(status, message) {
   return error;
 }
 
-// Signed-in user id, or null.
-function callerId(req) {
-  const id = req.user && req.user.id;
-  if (typeof id === 'number' && Number.isInteger(id) && id > 0) {
-    return id;
-  }
-  if (typeof id === 'string' && /^\d+$/.test(id)) {
-    return Number(id);
-  }
-  return null;
-}
-
 // Coded errors keep their status. Anything else is a 500.
 function sendError(res, error, label) {
   if (error.status) {
@@ -290,7 +480,10 @@ function sendError(res, error, label) {
 
 module.exports = {
   reserveClass,
+  reserveForAthlete,
+  updateReservation,
   cancelReservation,
+  sendCoachReserveNotices,
   lockedSession,
   takeCredits,
 };

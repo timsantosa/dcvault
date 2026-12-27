@@ -1,4 +1,4 @@
-const { isAthleteProfileActive } = require('../utils/rankingUtils');
+const { loadActiveAthleteIds, isProfileActive } = require('../lib/activeStatus');
 
 const getPoles = async (req, res, db) => {
   try {
@@ -63,14 +63,10 @@ const getPinnedPolesPerProfile = async (req, res, db) => {
 
       // If activeProfiles is true, filter to only active profiles
       if (activeProfiles === 'true') {
-        const activeProfileIds = [];
-        for (const profile of allProfiles) {
-          const isActive = await isAthleteProfileActive(profile, db);
-          if (isActive) {
-            activeProfileIds.push(profile.id);
-          }
-        }
-        profileIdsToInclude = activeProfileIds;
+        const activeIds = await loadActiveAthleteIds(db, new Date());
+        profileIdsToInclude = allProfiles
+          .filter((profile) => isProfileActive(profile, activeIds))
+          .map((profile) => profile.id);
       } else {
         // Include all profiles
         profileIdsToInclude = allProfiles.map(p => p.id);

@@ -7,6 +7,7 @@ const bcrypt = require('bcrypt-nodejs')
 const helpers = require('./lib/helpers')
 const { buildWebsitePurchaseGrant } = require('./lib/creditInventory')
 const { toClassPackageJson } = require('./lib/classPackageCatalog')
+const { addCheckoutTrainingGroup } = require('./lib/athleteTrainingGroups')
 const {
   isCatalogFlagOn,
   visibleClassPackages,
@@ -631,6 +632,7 @@ module.exports = (app, db) => {
           purchaseId: purchase.id,
           season: catalogPurchase.season,
         });
+        await addCheckoutTrainingGroup(db, athleteId, purchase);
       }
   
       // Ensure `invite` and `discount` exist before deleting

@@ -1,5 +1,5 @@
 const NotificationUtils = require('../utils/notificationUtils');
-const { athleteProfileBelongsToUser } = require('../middlewares/mobileAuthMiddleware');
+const { hasPermission, ownsAthleteProfileOrHasPermission } = require('../lib/permissions');
 const { destroyByImageUrl } = require('../lib/cloudinaryMedia');
 
 async function deleteCloudinaryImage(imageUrl) {
@@ -22,7 +22,7 @@ async function uploadProfileOrBackgroundImage(req, res, db, imageType) {
   if (!athleteProfileId) return res.status(400).json({ error: "Athlete Profile ID is required" });
 
   const newImageUrl = req.file.path;
-  const canVerifyImages = req.user?.permissions?.includes('verify_images');
+  const canVerifyImages = hasPermission(req.user, 'verify_images');
   const profileField = getProfileImageField(imageType);
   const label = getImageTypeLabel(imageType);
 
@@ -234,7 +234,7 @@ async function getPendingImagesForProfile(req, res, db) {
     const athleteProfileId = req.params.athleteProfileId || req.query.athleteProfileId;
     if (!athleteProfileId) return res.status(400).json({ error: "Athlete Profile ID is required" });
 
-    const canAccess = req.user?.permissions?.includes('verify_images') || athleteProfileBelongsToUser(parseInt(athleteProfileId, 10), req.user);
+    const canAccess = ownsAthleteProfileOrHasPermission(req.user, athleteProfileId, 'verify_images');
     if (!canAccess) return res.status(403).json({ error: "You can only view pending images for your own profile." });
 
     const pendingImages = await db.tables.PendingImages.findAll({

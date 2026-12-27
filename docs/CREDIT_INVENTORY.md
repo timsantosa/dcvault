@@ -43,7 +43,7 @@ Timestamps: Sequelize `createdAt` / `updatedAt`.
 Rules:
 
 - `creditCount` null means unlimited. A number must be 1 or more. The package editor writes null only when Unlimited is explicitly chosen. A blank count without that choice is a validation error, so a half-finished form cannot become an unlimited product.
-- `audience` does not set `AthleteProfile.trainingGroup` and does not limit which classes a credit can book. Eligibility stays on the athlete’s training group. Facility on the purchase does not limit where a credit can be used.
+- `audience` does not limit which classes a credit can book. Eligibility stays on the athlete’s training groups. A catalog purchase adds training groups by audience (see `server/lib/purchaseTrainingGroups.js`). Facility on the purchase does not limit where a credit can be used.
 - The package editor lists sections in a fixed order: `fly-kids`, `adult`, `allages`, then any other audience key alphabetically. Reorder within a section rewrites `sortOrder` to 1..n. A new package, or one whose audience changes, is appended at the end of that section. Staff do not reorder the sections themselves.
 
 ### One-time seed
@@ -237,7 +237,9 @@ Later lesson packs, if the website starts selling them: add `creditPool` (string
 
 ## 10. Active members
 
-Unchanged. An athlete is active for the current quarter when `purchases` has a row for that quarter under the existing `isPurchaseActiveForCurrentYear` rule, or `alwaysActiveOverride` is set. Catalog checkout still writes `purchases`, so a new registration still flips active status. A staff grant alone does not.
+An athlete is active for the current quarter when a credit grant covers that quarter, or `alwaysActiveOverride` is set ([L63](./CLASS_RESERVATION_LATER_PHASES.md#l63-active-status-from-credit-grants)). A staff grant counts the same as a website purchase. A grant counts when its source is not `staff_remove`, its quantity is null or above 0, and its window overlaps the quarter (§4). A grant ended early still counts while its window overlaps the quarter, and using up every credit does not make the athlete inactive.
+
+Purchases with no grant (the old registration form, and purchases from before this inventory) count through a second, temporary path: a purchase counts when its season, resolved from its `createdAt` with the §4 resolver, is the current quarter. Last January's winter purchase does not count this December. The rule is `server/lib/activeStatus.js`. The purchase path is marked there so it can be removed once every active purchase has a grant.
 
 ---
 

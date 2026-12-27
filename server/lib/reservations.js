@@ -7,14 +7,18 @@ const { expandClassOccurrences } = require('./classSchedule');
 const { day } = require('./dates');
 const { allocateForReservation } = require('./creditInventory');
 const { eligibilityReason } = require('./eligibility');
+const { hasPermission } = require('./permissions');
+const { validatePoleBrand } = require('../utils/poleBrandValidation');
 
 const NOTE_LIMIT = 500;
+const POLE_LIMIT = 5;
 
 // Whether this member may take the spot. Input: session (the expanded class on
 // that date), athlete and trainingGroups (see eligibilityReason),
-// alreadyReserved, spotsTaken, note, and Date instants now and
+// alreadyReserved, spotsTaken, note, poles, and Date instants now and
 // classStart. Returns { ok:false, status, message } or { ok:true, note,
-// creditCost, paymentStatus }. The caller locks rows and writes them.
+// poles, creditCost, paymentStatus }. A date with requirePoleSelection needs
+// at least one pole. The caller locks rows and writes them.
 // Hidden classes are a 404 so they match a missing class. Already reserved is
 // checked before the full-class check. creditCost is a whole number; 0 means
 // the signup has no credit hold. paymentStatus is 'external' when the class
@@ -52,30 +56,51 @@ function decideReserve(input) {
   if (!note.ok) {
     return note;
   }
-  const dollarCost = session.dollarCost == null || session.dollarCost === ''
-    ? 0
-    : Number(session.dollarCost);
-  return {
-    ok: true,
-    note: note.value,
-    creditCost: wholeCost(session.creditCost),
-    paymentStatus: dollarCost > 0 ? 'external' : null,
-  };
+  const poles = readPoles(input.poles, session.requirePoleSelection === true);
+  if (!poles.ok) {
+    return poles;
+  }
+  return Object.assign({ ok: true, note: note.value, poles: poles.value }, signupTerms(session));
 }
 
-// Who may cancel this signup. permissions is the caller's keys. ownsProfile
+// Whether staff with manage_classes may reserve another athlete. Input:
+// session and alreadyReserved. Group, age, the reservation cutoff, and
+// capacity are not applied, and a hidden class is allowed. A canceled class,
+// a view-only class, and an existing signup are rejected. Returns the same
+// credit cost and payment status as decideReserve. The caller inserts the
+// row with walkIn false. Poles are optional here, even on a date that
+// requires them: staff may skip the pole step.
+function decideStaffReserve(input) {
+  const session = input.session;
+  if (session.status === 'canceled') {
+    return reject(409, 'Canceled');
+  }
+  if (isOff(session.isReservable)) {
+    return reject(409, 'View only');
+  }
+  if (input.alreadyReserved) {
+    return reject(409, 'Already reserved.');
+  }
+  const poles = readPoles(input.poles, false);
+  if (!poles.ok) {
+    return poles;
+  }
+  return Object.assign({ ok: true, poles: poles.value }, signupTerms(session));
+}
+
+// Who may cancel this signup. user is req.user (see lib/permissions). ownsProfile
 // is true when the target profile belongs to the caller. manage_classes skips
 // the cutoff for any profile. Otherwise the caller must own the profile and
-// have reserve_classes, and the cutoff still applies. Returns
-// { ok:true, overrideCutoff } or { ok:false, status, message }. A profile
-// that is not theirs is a 404 from the caller, before this runs.
-function cancelAccess(input) {
-  const permissions = Array.isArray(input.permissions) ? input.permissions : [];
-  if (permissions.includes('manage_classes')) {
-    return { ok: true, overrideCutoff: true };
+// have reserve_classes, and the cutoff still applies. notify is true only when
+// staff cancel a profile that is not theirs: that athlete gets one message.
+// Returns { ok:true, overrideCutoff, notify } or { ok:false, status, message }.
+// A profile that is not theirs is a 404 from the caller, before this runs.
+function cancelAccess(user, ownsProfile) {
+  if (hasPermission(user, 'manage_classes')) {
+    return { ok: true, overrideCutoff: true, notify: ownsProfile !== true };
   }
-  if (input.ownsProfile === true && permissions.includes('reserve_classes')) {
-    return { ok: true, overrideCutoff: false };
+  if (ownsProfile === true && hasPermission(user, 'reserve_classes')) {
+    return { ok: true, overrideCutoff: false, notify: false };
   }
   return reject(403, 'Forbidden: Insufficient permissions');
 }
@@ -98,6 +123,51 @@ function decideMemberCancel(input) {
     return reject(409, closedMessage('Cancellation closed', cutoffMinutes));
   }
   return { ok: true };
+}
+
+// Why the note and poles on a held reservation are read-only, or null while the
+// member may still change them. Uses the reservation cutoff, not the
+// cancellation cutoff.
+function reservationEditBlock(input) {
+  const session = input.session;
+  if (session.status === 'canceled') {
+    return 'Canceled';
+  }
+  if (isOff(session.isReservable)) {
+    return 'View only';
+  }
+  const cutoffMinutes = Number(session.reservationCutoffMinutes);
+  if (input.now.getTime() >= input.classStart.getTime() - cutoffMinutes * 60 * 1000) {
+    return closedMessage('Reservations closed', cutoffMinutes);
+  }
+  return null;
+}
+
+// Whether a member may replace the note and poles on their reservation. Input:
+// reservation (null when they have none), session, note, poles, and Date
+// instants now and classStart. Returns { ok:true, note, poles } or
+// { ok:false, status, message }. On a date with requirePoleSelection the last
+// pole cannot be removed. A reservation that never had poles still stands, so
+// its note can change without adding one.
+function decideReservationEdit(input) {
+  if (!input.reservation) {
+    return reject(404, 'Reservation not found.');
+  }
+  const block = reservationEditBlock(input);
+  if (block) {
+    return reject(409, block);
+  }
+  const note = readNote(input.note);
+  if (!note.ok) {
+    return note;
+  }
+  const saved = input.reservation.poles;
+  const hasPoles = Array.isArray(saved) && saved.length > 0;
+  const poles = readPoles(input.poles, input.session.requirePoleSelection === true && hasPoles);
+  if (!poles.ok) {
+    return poles;
+  }
+  return { ok: true, note: note.value, poles: poles.value };
 }
 
 // What a class save does to existing signups. before and after are class
@@ -318,6 +388,53 @@ function readNote(note) {
   return { ok: true, value: trimmed };
 }
 
+// (value, required) -> { ok:true, value } or a 400. value is null or an
+// ordered copy of [{ poleId?, brand, lengthInches, weight }]. Other keys are
+// dropped. An empty list is null.
+function readPoles(value, required) {
+  if (value == null || (Array.isArray(value) && !value.length)) {
+    return required ? reject(400, 'Choose at least one pole.') : { ok: true, value: null };
+  }
+  if (!Array.isArray(value)) {
+    return reject(400, 'Poles must be a list.');
+  }
+  if (value.length > POLE_LIMIT) {
+    return reject(400, 'Choose ' + POLE_LIMIT + ' poles or fewer.');
+  }
+  const poles = [];
+  for (let i = 0; i < value.length; i += 1) {
+    const pole = readPole(value[i]);
+    if (!pole) {
+      return reject(400, 'Each pole needs a brand, length, and weight.');
+    }
+    poles.push(pole);
+  }
+  return { ok: true, value: poles };
+}
+
+function readPole(pole) {
+  if (!pole || typeof pole !== 'object' || Array.isArray(pole)) {
+    return null;
+  }
+  // Same brand list as jumps: known brands in their stored case, anything else is Other.
+  const brand = typeof pole.brand === 'string' ? validatePoleBrand(pole.brand.trim()) : null;
+  if (!brand || !isPositive(pole.lengthInches) || !isPositive(pole.weight)) {
+    return null;
+  }
+  const read = { brand: brand, lengthInches: pole.lengthInches, weight: pole.weight };
+  if (pole.poleId != null) {
+    if (!Number.isInteger(pole.poleId) || pole.poleId < 1) {
+      return null;
+    }
+    read.poleId = pole.poleId;
+  }
+  return read;
+}
+
+function isPositive(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
 function closedMessage(prefix, minutes) {
   if (minutes === 0) {
     return prefix + ' at start';
@@ -331,6 +448,18 @@ function durationLabel(minutes) {
     return hours === 1 ? '1 hour' : hours + ' hours';
   }
   return minutes === 1 ? '1 minute' : minutes + ' minutes';
+}
+
+// creditCost is a whole number; 0 means the signup has no credit hold.
+// paymentStatus is 'external' when the class also has a dollar price.
+function signupTerms(session) {
+  const dollarCost = session.dollarCost == null || session.dollarCost === ''
+    ? 0
+    : Number(session.dollarCost);
+  return {
+    creditCost: wholeCost(session.creditCost),
+    paymentStatus: dollarCost > 0 ? 'external' : null,
+  };
 }
 
 // Credit costs are whole numbers. A fractional value is a caller bug, so this
@@ -382,8 +511,12 @@ function uniqueMoves(moves) {
 
 module.exports = {
   decideReserve,
+  decideStaffReserve,
+  readPoles,
   cancelAccess,
   decideMemberCancel,
+  reservationEditBlock,
+  decideReservationEdit,
   reservationEffects,
   reallocatePaused,
   sessionOnDate,

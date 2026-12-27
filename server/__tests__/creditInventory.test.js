@@ -18,6 +18,7 @@ const {
   quarterSpan,
   creditChip,
   formatHistoryLine,
+  heldTotal,
 } = require('../lib/creditInventory');
 
 function expectLocalMidnight(actual, year, monthIndex, day) {
@@ -1116,5 +1117,21 @@ describe('presentStaffCredits', () => {
       now: now,
     });
     expect(started.summary.reserved).toBe(0);
+  });
+});
+
+describe('heldTotal', () => {
+  it('adds the credits still held and skips paused holds', () => {
+    expect(heldTotal([
+      { amount: 1, holding: true },
+      { amount: '2', holding: 1 },
+      { amount: 1, holding: false },
+      { amount: 1, holding: 0 },
+    ])).toBe(3);
+  });
+
+  it('is 0 with no allocations', () => {
+    expect(heldTotal([])).toBe(0);
+    expect(heldTotal(null)).toBe(0);
   });
 });

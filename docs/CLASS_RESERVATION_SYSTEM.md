@@ -3,7 +3,7 @@
 **Version:** 1.3 (credit inventory design)  
 **Status:** Pre-engineering  
 **Scope:** Product and UX requirements only (no implementation specifics)  
-**Last updated:** 2026-11-30  
+**Last updated:** 2026-12-26  
 **Client walkthrough:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md) — MVP screen wireframes and flows (members, coaches, admin)  
 **Credit inventory:** [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md) — schema and spending rules (Task 2.1)  
 **Beta checklist:** [CLASS_RESERVATION_BETA_CHECKLIST.md](./CLASS_RESERVATION_BETA_CHECKLIST.md) — manual dark-launch pass (Task 13.1)  
@@ -63,6 +63,7 @@ This is a **multi-phase, multi-session project**. Requirements below distinguish
 ### Dark launch (beta)
 
 - New system enabled per-user via `reserve_classes` **permission** (see §13).
+- Since 2026-12-17 the Base role has `reserve_classes`, so every member gets the new Schedule tab. It is on for everyone in production.
 - Beta testers use the new Schedule/reservation experience.
 - Everyone else sees the **existing Google Calendar Schedule tab** unchanged.
 - **Zen Planner continues** for non-beta users and as a fallback until full release.
@@ -275,7 +276,7 @@ Do **not** build a rigid "class types" catalog for MVP. Instead, provide **confi
 - Typical case: weekly on one weekday at one time.
 - **Custom series required for MVP:** one series can include mixed days and times, e.g. Sunday 11:30, Tuesday 6:00 PM, Thursday 7:00 PM. Staff add those day/time rows rather than creating three unrelated series when it is conceptually one repeating class. The day list starts on the weekday of the series start date, then the rest of the week, wrapping after Saturday. Changing that date reorders the rows and the picker. Days already chosen stay on their weekdays. Sunday is still 0.
 - Each weekday row can set its own location and address. A blank name keeps the series name and address. Editing one date can still put that date somewhere else, and that does not change the weekday row.
-- A repeating series may set an optional **end date**. That date is included. With no end date, the series continues.
+- A repeating series may set an **end date**. That date is included. With no end date, the series continues. The app form requires an end date before it saves the series. Saving one date does not. The server still accepts a series with no end date.
 - A short run such as a week-long camp is a repeating series with an end date and one slot per weekday it meets. It does not continue after the end date. A non-repeating class is a single session.
 - Edit **this occurrence only** or **entire series**.
 - Moving one session of a repeating series keeps it on that series. That original date drops off the schedule, the session shows on the new date, and the other weeks stay. The new day cannot be a weekday the series already uses. Moving a non-repeating class changes the series date itself.
@@ -489,7 +490,7 @@ An athlete is an **active member** if they have purchased a package for the curr
 - No structured pole-selection system for MVP.
 - Class may include a **note/suggestion field** (e.g., "Bring 14' pole for step 5").
 - Member reservation may include a **free-text note** field (storage TBD in engineering design). In the MVP the note is sent with the reserve request and cannot be changed afterward.
-- **Later:** the member can add or change that note on a reservation they already hold (L5). Also later: structured pole selection (L6), multi-pole preference order (L7), pinned-pole quick-select (L8), and bulk series updates (L9).
+- **Phase 2:** a weekday can require pole selection, and the member can change their poles and note until the reservation cutoff (L6, with L5). Still later: multi-pole preference order (L7), pinned-pole quick-select (L8), and bulk series updates (L9).
 
 
 
@@ -504,7 +505,8 @@ An athlete is an **active member** if they have purchased a package for the curr
 
 ### Admin on behalf of member
 
-- Staff with `manage_classes` can **cancel a member's reservation** from the attendees row. That deletes the signup and returns the credit, including after the cancellation cutoff. The member can reserve that date again. No message is sent.
+- Staff with `manage_classes` can **cancel a member's reservation** from the attendees row. That deletes the signup and returns the credit, including after the cancellation cutoff. The member can reserve that date again. That athlete gets one message in their Notifications conversation (L31), unless the profile is on the staff member's own account.
+- Staff with `manage_classes` can **reserve another athlete** from the attendees screen (**+ Reserve**), including a future date. The signup is a real reservation (`walkIn` false) and spends a credit the same way a member reserve does. The reservation cutoff, a full class, and group or age eligibility do not reject it. A canceled class, a view-only class, and someone already on that date do. A shortfall uses the walk-in add-credit step (`manage_credits`). Closing before either action does neither. A separate override with a confirmation and an audit log stays later (L12).
 
 
 
@@ -518,7 +520,7 @@ An athlete is an **active member** if they have purchased a package for the curr
 
 ### Notifications
 
-- Member notified when staff add, remove, or end credits (see §12). A notice when staff cancel that member’s reservation is later (L31).
+- Member notified when staff add, remove, or end credits, and when staff cancel that member’s reservation (L31) (see §12).
 - Class canceled / time / location changes notify through the **class messaging** path, unless staff choose to save without notifying.
 
 ---
@@ -537,12 +539,13 @@ An athlete is an **active member** if they have purchased a package for the curr
 | Add credits to athlete                   | Yes (new credit record) |
 | Remove credits from athlete              | Yes (new credit record) |
 | Cancel reservation on behalf of user     | Yes (`manage_classes`). Deletes the signup and returns the credit, including after the cutoff. |
+| Reserve for another athlete              | Yes (`manage_classes`). Real signup, including a future date. Cutoff, a full class, and eligibility do not reject it (L61). |
 | Restore credit after late cancel         | The staff cancel returns it. Add credits still changes a balance while the signup stays. |
-| Override reservation cutoff or eligibility | **No** — later (L12) |
+| Override reservation cutoff or eligibility | **No** — later (L12). The staff reserve above does not apply those checks. A separate override is still later. |
 | Optional note/reason on actions          | **No** — later (L41)    |
 | Audit log                                | **No** — later (L40)    |
 | Notify user on a credit change           | **Yes**                 |
-| Notify user when staff cancel their reservation | Later (L31)         |
+| Notify user when staff cancel their reservation | Yes (L31, phase 2)  |
 
 
 
@@ -566,7 +569,7 @@ An athlete is an **active member** if they have purchased a package for the curr
 - Those four names are the seed, not a fixed set. Staff with `manage_classes` add groups and rename labels at More → Administrator → Classes → Training groups (task 8.3). A new group’s key is made from its label when it is created and never changes. Groups are not deleted. `edit_training_group` only assigns groups on an athlete’s Edit Profile.
 - **Not editable by the athlete/user themselves.**
 - Shown and edited on the existing **Edit Profile** screen (not a standalone “Edit Training Group” flow). The field is only writable for users with a dedicated permission (e.g. `edit_training_group` — may or may not be assigned to coach role).
-- If unset, eligibility counts the athlete as **Open / All Ages** (catalog key `allages`). That group is not saved on the profile, and the profile still shows no groups. A purchase is not read. If the catalog has no `allages` row, an athlete with no groups is not eligible for a class that lists groups.
+- If a profile still has no groups, eligibility counts the athlete as **Open / All Ages** (catalog key `allages`). That fallback is not saved. A new profile is saved with Open / All Ages when that catalog row exists. A catalog purchase adds training groups by its package group: Fly Kids adds Fly Kids and Open / All Ages, and every other group adds Open / All Ages. The mapping is hard-coded in `server/lib/purchaseTrainingGroups.js`. Those groups are added when a profile is already linked to that athlete, when a profile is created or linked to that athlete, and when a profile is auto-linked to the matching athlete. Groups already on the profile stay. A later edit can clear a group, including Open / All Ages, and it is not added again. Existing profiles are not backfilled. A purchase is not read at eligibility time. If the catalog has no `allages` row, an athlete with no groups is not eligible for a class that lists groups.
 
 
 
@@ -576,7 +579,7 @@ An athlete is an **active member** if they have purchased a package for the curr
 - **Classes attended** for the quarter on screen
 - **Classes remaining** — unused balance of grants whose window overlaps that quarter
 - **Reserved** vs remaining, the same quarter balance as the Schedule chip, with the quarter name left off
-- **Progress visualization** — semicircle meter (remaining vs total purchased for the quarter on screen). If a spendable unlimited grant covers that quarter, show **Unlimited** instead of a fraction. If no finite or unlimited grant covers it, hide the meter and show **No classes this quarter** (attended still shows).
+- **Progress visualization** — semicircle meter (remaining vs total purchased for the quarter on screen). The arc is green when the quarter is unlimited or at least two thirds of those credits remain, yellow from one third up to that, and red below that. If a spendable unlimited grant covers that quarter, show **Unlimited** instead of a fraction. If no finite or unlimited grant covers it, hide the meter and show **No classes this quarter** (attended still shows).
 - **Expiration timing** — `N expire [date]` for the soonest-expiring remaining credits in that quarter, or `through [date]` when the visible balance is unlimited
 
 
@@ -673,7 +676,7 @@ When staff **cancel** a class, change **time** (including the date), or change *
 - Notify on sends one message, plus an optional note from staff. Each affected date is its own sentence, with that date and the previous value. The message ends with a View class link that opens that date on the schedule. A person reserved on several dates of a series still gets one message. Someone reserved only for a past date is not notified.
 - Restore and delete do not send.
 - The message uses the existing message push. Tapping it opens that athlete’s Notifications conversation. The athlete can read it and cannot reply there.
-- Credit changes use this same Notifications conversation. Reply, a lesson-reserved notice, `notifyCoachOnReserve` sending, and a notice when staff cancel one reservation are later (L28–L31). They are not dark-launch work.
+- Credit changes, and a staff cancel of one reservation (L31), use this same Notifications conversation. Replying in Notifications is not the path: Ask for help (L28) opens a normal conversation with DC Vault. A lesson-reserved notice is later (L29). They are not dark-launch work. `notifyCoachOnReserve` sends since L30 (see below).
 
 
 
@@ -681,7 +684,9 @@ When staff **cancel** a class, change **time** (including the date), or change *
 
 Credit add, remove, and end each post one message in that athlete’s Notifications conversation. The date matches the credit history line. An end that does not change the expiration sends nothing.
 
-These stay later (L29–L31): a notice when staff cancel that athlete’s reservation, a notice when a lesson is reserved, and sending `notifyCoachOnReserve` to the coaches on that class.
+When staff cancel someone else's reservation, that athlete gets one message there: the class, date, and time, the credits returned when any were held, and View class (L31). A member cancel sends nothing.
+
+When `notifyCoachOnReserve` is on for that date, each coach on it gets one message in their own Notifications conversation when someone reserves: the athlete, class, date, and time, and View class (L30). The athlete who was reserved and a coach who made the reserve are not told. A notice when a lesson is reserved stays later (L29).
 
 
 
@@ -689,9 +694,9 @@ These stay later (L29–L31): a notice when staff cancel that athlete’s reserv
 
 Class groups (task 12.3) are for a person choosing Message all. They are not the place for an automated notice.
 
-Task 12.2 creates the athlete’s Notifications conversation for a class cancel, time change, or location change. Credit add, remove, and end post one message there. The athlete can read the thread and cannot reply. Messaging one coach listed on the class is later (L28). The Notifications thread itself stays read-only.
+Task 12.2 creates the athlete’s Notifications conversation for a class cancel, time change, or location change. Credit add, remove, and end post one message there. The athlete can read the thread and cannot reply. Members do not message coaches. **Ask for help** on class detail and in More opens a direct conversation with the DC Vault admin profile (L28). The Notifications thread itself stays read-only.
 
-`notifyCoachOnReserve` stays a stored flag. Sending it is later (L30).
+`notifyCoachOnReserve` posts in each coach's own Notifications conversation (L30).
 
 
 
@@ -709,7 +714,7 @@ Email, SMS, class reminders, package-expiration alerts, message retention, and a
 | Permission               | Purpose                                                                   | MVP                       |
 | ------------------------ | ------------------------------------------------------------------------- | ------------------------- |
 | `reserve_classes`        | Access new Schedule/reservation experience                                | Yes                       |
-| `manage_classes`         | Create/edit/cancel/delete classes; cancel reservations on behalf of users; create/edit class packages | Yes                       |
+| `manage_classes`         | Create/edit/cancel/delete classes; reserve or cancel for another athlete; create/edit class packages | Yes                       |
 | `manage_credits`         | Manually add/remove athlete credits (as new records)                      | Yes                       |
 | `manage_attendance`      | Check-in interface                                                        | Yes                       |
 | `view_class_roster`      | See attendee names/photos on the attendees screen                         | Yes                       |
@@ -723,9 +728,9 @@ Email, SMS, class reminders, package-expiration alerts, message retention, and a
 ### Roles
 
 - **Admin** (seeded): all permissions, including the six class-reservation keys.
-- **Base** (seeded): existing member defaults plus `view_class_roster`. Does **not** include `reserve_classes` (dark-launch gate).
+- **Base** (seeded): existing member defaults plus `view_class_roster` and `reserve_classes`. `reserve_classes` was added on 2026-12-17, when it was turned on for everyone in production. Base is reapplied on each server start, so existing Base roles get it too.
 - **Coach** (seeded if missing): `manage_attendance` only. Seed does not add permissions if a `Coach` role already exists. Coaches also have Base, so they get `view_class_roster` from Base. They may also get `manage_classes`, `manage_credits`, and `edit_training_group` — assign per person.
-- **`reserve_classes`:** still granted per user for dark launch. Admin has it via the Admin role; coaches and members do not get it from seed.
+- **`reserve_classes`:** everyone with Base has it, coaches included, so a coach can open the View class link in an L30 notice.
 
 ---
 
@@ -801,11 +806,15 @@ Every requirement after the dark launch is in [CLASS_RESERVATION_LATER_PHASES.md
 These are intentionally unresolved — capture decisions as they come up during design/build:
 
 1. **Roster privacy** — confirmed OK for all members for now; revisit if gym culture changes.
-2. **Training group fallback** — eligibility treats an unset profile as Open / All Ages (task 7.3, 2026-11-17), so Elite and other group classes stay closed. Still open: whether to derive a saved group from a purchase or require an admin to set one.
+2. **Training group fallback** — resolved 2026-12-13. See below.
 3. **Success metrics** — define before full release (e.g., beta reservation volume, support tickets, Zen Planner manual entry reduction).
 4. **Launch communication** — member messaging when switching off Zen Planner.
 5. **Walk-in overdraft (parked, not decided)** — L16 in the later-phases doc. Staff check someone in with **negative credits**, recovered automatically the next time they buy a package. Do not design a debt ledger until this is explicitly chosen.
 6. **Automatic discount eligibility** — how military / other non-time-based discounts are verified; whether automatic discounts stack with remaining manual codes. Early-bird window itself is decided: configurable duration.
+
+### Resolved (2026-12-13)
+
+- **Training group fallback (§16 item 2)** — A catalog purchase adds training groups by its package group: Fly Kids adds Fly Kids and Open / All Ages, and every other group adds Open / All Ages. The mapping is hard-coded in `server/lib/purchaseTrainingGroups.js`. Those groups are added to the profile at checkout when a profile is already linked, when a profile is created or linked to that athlete, and when a profile is auto-linked to the matching athlete. Creating a profile also saves Open / All Ages when that catalog row exists. A profile that still has no groups, including ones created earlier, still counts as Open / All Ages for eligibility only, and that fallback is not saved. Groups already on the profile are not removed. A member only receives purchase groups from an athlete on their own account.
 
 ### Resolved (2026-09-27)
 
@@ -1136,7 +1145,7 @@ Not in the dark launch. The spec is L37 in [CLASS_RESERVATION_LATER_PHASES.md](.
 ### What not to do
 
 - Do not remove or skip Zen Planner / existing Google Calendar behavior until Task 13+ and explicit user approval for full release.
-- Do not implement an item in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) unless it is the current task in [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md), or the user explicitly expands scope. L46 is last. When it is the current task, work through the editor layout with the user before building.
+- Do not implement an item in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) unless it is the current task in [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md), or the user explicitly expands scope. Phase 2 is complete; L6 (pole selection) was its last task. L46 (website calendar) is the first Phase 3 item. When it is picked up, work through the editor layout with the user before building.
 - Do not commit unless the user asks.
 
 

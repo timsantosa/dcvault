@@ -1,4 +1,5 @@
-const { isAthleteProfileActive } = require('./rankingUtils');
+const { loadActiveAthleteIds, isProfileActive } = require('../lib/activeStatus');
+const { hasPermission } = require('../lib/permissions');
 const { Op } = require('sequelize');
 
 /**
@@ -71,14 +72,11 @@ async function syncActiveAthleteParticipants(conversationId, db) {
       transaction
     });
 
-    // Check which athletes are active
-    const activeAthleteIds = [];
-    for (const profile of allAthleteProfiles) {
-      const isActive = await isAthleteProfileActive(profile, db);
-      if (isActive) {
-        activeAthleteIds.push(profile.id);
-      }
-    }
+    // Check which athletes are active (one load for everyone, not one per profile)
+    const activeIds = await loadActiveAthleteIds(db, new Date());
+    const activeAthleteIds = allAthleteProfiles
+      .filter((profile) => isProfileActive(profile, activeIds))
+      .map((profile) => profile.id);
 
     // Get current participants (excluding admins)
     const currentParticipants = await db.tables.ConversationParticipants.findAll({
@@ -144,7 +142,7 @@ async function syncActiveAthleteParticipants(conversationId, db) {
  * @returns {boolean} - Whether user can send announcements
  */
 function canSendAnnouncements(user) {
-  return user.permissions && user.permissions.includes('can_send_announcements');
+  return hasPermission(user, 'can_send_announcements');
 }
 
 /**

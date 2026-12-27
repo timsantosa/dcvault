@@ -1,10 +1,10 @@
 'use strict';
 
+const { Op } = require('sequelize');
 const { expandClassOccurrences } = require('../../lib/classSchedule');
 const {
   presentClassProgress,
   presentClassHistory,
-  presentUpcomingClasses,
   canViewClassHistory,
   parseHistoryRange,
   historyClass,
@@ -12,7 +12,8 @@ const {
 const { trainingGroupsByProfileId } = require('../../lib/athleteTrainingGroups');
 const { day } = require('../../lib/dates');
 const { parseId } = require('../../lib/ids');
-const { classStartInstant, nyDateString } = require('../../lib/memberSchedule');
+const { classStartInstant, nyDateString, presentMemberSchedule, signupCounts } = require('../../lib/memberSchedule');
+const { hasPermission } = require('../../lib/permissions');
 const { loadClassGraph } = require('./classesController');
 const { isPaused } = require('./memberScheduleController');
 
@@ -66,11 +67,13 @@ async function loadClassRecord(req, res, db) {
 
   return {
     profileId: profileId,
+    firstName: profile.firstName || '',
     grantRows: grantRows,
     allocationRows: allocationRows,
     reservationRows: reservationRows,
     starts: context.starts,
     sessions: context.sessions,
+    expanded: context.expanded,
     allocationsByReservation: allocationsByReservation,
     groups: groups,
   };
@@ -86,11 +89,8 @@ async function getClassProgress(req, res, db) {
       now: new Date(),
       grants: record.grantRows.map(toProgressGrant),
       allocations: record.allocationRows.map(toAllocation),
-      reservations: record.reservationRows.map((row) => ({
-        occursOn: day(row.occursOn),
+      reservations: record.reservationRows.map((row) => Object.assign(chipReservation(record, row), {
         checkedInAt: row.checkedInAt == null ? null : new Date(row.checkedInAt),
-        classStart: record.starts[row.id] || null,
-        paused: isPaused(record.allocationsByReservation[row.id] || []),
       })),
     });
     res.json(Object.assign({ ok: true }, presented, {
@@ -102,34 +102,55 @@ async function getClassProgress(req, res, db) {
   }
 }
 
+// Reservation row -> the fields a credit chip counts.
+function chipReservation(record, row) {
+  return {
+    occursOn: day(row.occursOn),
+    classStart: record.starts[row.id] || null,
+    paused: isPaused(record.allocationsByReservation[row.id] || []),
+  };
+}
+
+// The athlete's reserved classes from today on, as { sessions, chips } in the same shape
+// the schedule sends. Hidden classes are left out as they are there.
+async function upcomingSchedule(db, record, user, now, today) {
+  const sessions = record.reservationRows
+    .map((row) => record.expanded[row.id])
+    .filter((session) => session && session.occursOn >= today);
+  const lastDay = sessions.reduce((last, session) => (session.occursOn > last ? session.occursOn : last), today);
+  // Everyone's reservations, for the spots taken.
+  const signupRows = sessions.length
+    ? await db.tables.ClassReservations.findAll({
+      where: {
+        classSeriesId: sessions.map((session) => session.seriesId),
+        occursOn: { [Op.gte]: today, [Op.lte]: lastDay },
+      },
+    })
+    : [];
+  const presented = presentMemberSchedule({
+    now: now,
+    from: today,
+    to: lastDay,
+    sessions: sessions,
+    grants: record.grantRows.map(toProgressGrant),
+    allocations: record.allocationRows.map(toAllocation),
+    signups: signupCounts(signupRows, record.profileId),
+    chipReservations: record.reservationRows.map((row) => chipReservation(record, row)),
+    includeHidden: hasPermission(user, 'manage_classes'),
+  });
+  return { sessions: presented.sessions, chips: presented.chips };
+}
+
 async function getUpcomingClasses(req, res, db) {
   try {
     const record = await loadClassRecord(req, res, db);
     if (!record) {
       return;
     }
-    const today = nyDateString(new Date());
-    const reservations = record.reservationRows.map((row) => {
-      const session = record.sessions[row.id];
-      if (!session || !session.title) {
-        return null;
-      }
-      return {
-        seriesId: session.seriesId,
-        occursOn: day(row.occursOn),
-        title: session.title,
-        startTime: session.startTime,
-        endTime: session.endTime,
-        location: session.location,
-        description: session.description,
-        note: session.note,
-        canceled: session.status === 'canceled',
-      };
-    }).filter((row) => row != null);
-    res.json(Object.assign({ ok: true }, presentUpcomingClasses({
-      today: today,
-      reservations: reservations,
-    })));
+    const now = new Date();
+    const today = nyDateString(now);
+    const schedule = await upcomingSchedule(db, record, req.user, now, today);
+    res.json(Object.assign({ ok: true, firstName: record.firstName, today: today }, schedule));
   } catch (error) {
     console.error('Error in getUpcomingClasses:', error);
     res.status(500).json({ ok: false, message: 'Internal server error.' });
@@ -163,7 +184,8 @@ async function getClassHistory(req, res, db) {
   }
 }
 
-// One walk per series: start time for the meter, title and canceled for history.
+// One walk per series: start time for the meter, title and canceled for history, and the
+// expanded session (missing when the class no longer has that date).
 async function reservationContext(db, reservations) {
   const bySeries = {};
   reservations.forEach((row) => {
@@ -174,6 +196,7 @@ async function reservationContext(db, reservations) {
   });
   const starts = {};
   const sessions = {};
+  const expandedSessions = {};
   const seriesIds = Object.keys(bySeries);
   for (let i = 0; i < seriesIds.length; i += 1) {
     const seriesId = Number(seriesIds[i]);
@@ -195,22 +218,17 @@ async function reservationContext(db, reservations) {
     bySeries[seriesId].forEach((row) => {
       const session = byDate[day(row.occursOn)];
       if (session) {
+        expandedSessions[row.id] = session;
         starts[row.id] = classStartInstant(session.occursOn, session.startTime);
       }
       const resolved = historyClass(session, graph ? graph.series : null);
       sessions[row.id] = {
-        seriesId: session ? session.seriesId : null,
         title: resolved.title,
         status: resolved.canceled ? 'canceled' : 'active',
-        startTime: session ? session.startTime : null,
-        endTime: session ? session.endTime : null,
-        location: session && session.location ? session.location : null,
-        description: session && session.description ? session.description : null,
-        note: session && session.note ? session.note : null,
       };
     });
   }
-  return { starts: starts, sessions: sessions };
+  return { starts: starts, sessions: sessions, expanded: expandedSessions };
 }
 
 function historyReservations(reservationRows, sessions) {

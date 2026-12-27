@@ -1,9 +1,9 @@
 # Class Reservation — Later Phases
 
 **Status:** Phases filled in 2026-11-22. `unassigned` still needs a phase.  
-**Last updated:** 2026-11-30  
+**Last updated:** 2026-12-26  
 **Phase 1 (dark launch):** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
-**Phase 2 sessions:** [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md) — build order for the fourteen `Phase 2` items. This file stays the rule.  
+**Phase 2 sessions:** [CLASS_RESERVATION_PHASE_2.md](./CLASS_RESERVATION_PHASE_2.md) — build order for the `Phase 2` items. This file stays the rule.  
 **Screens for phase 1:** [CLASS_RESERVATION_WIREFRAMES.md](./CLASS_RESERVATION_WIREFRAMES.md)  
 **Credit schema:** [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md)
 
@@ -70,14 +70,14 @@ Phase 1 fills the marker only when the selected athlete has a signup. Being a co
 
 ### L46. Website class calendar
 
-**Phase:** Phase 2  
+**Phase:** Phase 3 (the first Phase 3 item; moved from Phase 2 on 2026-12-17)  
 **Ready:** Named only
 
 Coaches need to build classes on the website, not only in the app. The page is a calendar in the style of Google Calendar, and staff add a class from that calendar. It reads and writes the same classes as the app. It is not a second schedule, and it does not replace the public Google Calendar. That cutover is [L39](#l39-public-calendar-and-zen-planner-retirement).
 
 The website has no app-style permission checks. Its JWT already carries `isAdmin`. This page is limited to `isAdmin` until the app permissions are put on that token. Do not build a website permission system as part of this page. `manage_classes` on the web token can replace the `isAdmin` check later without a new calendar.
 
-The editor layout is not specified yet. Do not invent the form. The app class sheet remains the source for what a class can store until that layout is written. The phase 2 task list picks this up last, and that session settles the layout with the user, then writes it here.
+The editor layout is not specified yet. Do not invent the form. The app class sheet remains the source for what a class can store until that layout is written. The first Phase 3 session settles the layout with the user, then writes it here.
 
 ### L47. Schedule window follows the calendar
 
@@ -94,6 +94,7 @@ The app keeps loaded classes in memory and asks for more as the person moves.
 - Choosing a date outside the loaded set fetches around that date: 14 days before it and about 60 days after it, then out to whole months. It does not first load every month between today and that date.
 - Moving into a gap between two loaded stretches fetches those missing months and fills them in.
 - A refresh uses the calendar’s selected date when that date is not today. The new load is the window around the selected date. Months that were only in memory from before the refresh are not assumed to still be there.
+- Class detail, attendees and the staff reserve and walk-in sheets request their class’s one day themselves, so a class outside the loaded set still opens. That day is not added to the loaded set.
 - Attendance older than the loaded window stays on class history. This does not turn the schedule into an infinite history list.
 
 ### L48. Weekday rows start on the series start day
@@ -142,6 +143,8 @@ The schedule list already has these headers. This task does not change them.
 
 Shipped 2026-11-29. Upcoming classes uses that header, one per date, and it sticks while that day’s cards scroll. The card does not repeat the date.
 
+Changed 2026-12-27. The list has its own request (`GET /mobileapp/user/class-history/upcoming`), so it shows every upcoming reservation however far out, not only the months the calendar has loaded (L47).
+
 ### L52. Credit chip for one quarter
 
 **Phase:** Phase 2  
@@ -157,16 +160,83 @@ The schedule chip and Upcoming classes use the quarter of the selected calendar 
 
 Shipped 2026-11-27. One function, `creditChip`, takes an optional `from`/`to` and an optional name. No dates means grants that cover now and every upcoming reservation.
 
+### L56. Notify reserved athletes starts off
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+The save and cancel sheets open with **Notify reserved athletes** off. Creating a class already saves without that notice and does not show the switch. Staff can still turn it on. The optional message stays, and it shows only while the switch is on.
+
+Under the switch, including while it is off, one sentence: people reserved on a changed date get one message. Time, date, place, and cancel count. Past dates are skipped.
+
+The switch still appears only for a save that changes the time, date, or place for the scope they pick, and for cancel. **This class only** looks at this date’s date and times and at the facility field. **Entire series** looks at the facility field, the series start and end, and the weekday rows. Choosing the other scope shows or hides the switch. The sentence does not change who is told. The switch is not stored on the series or the date. **Notify coach on reserve** is a different flag. It tells the coaches when someone reserves ([L30](#l30-notify-coaches-on-reserve)).
+
+Shipped 2026-12-06. The save and cancel sheets open with the switch off. The sentence sits under the switch. Creating a class still saves without a notice.
+
+### L57. Series end date on the form
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+A repeating class needs an end date before the app saves the series, including a new series. That date is still included. Saving one date of a series does not require an end date and does not write one. A class that does not repeat still has no end date.
+
+The server still accepts a series with no end date. An existing open-ended series can be edited one day at a time.
+
+Shipped 2026-12-06. A repeating create and a series save reject a blank end date. Saving one date does not. A class that does not repeat still sends no end date. The server rule is unchanged.
+
+### L58. Capacity label
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+The agenda row shows how full the class is as `3 of 18`, on the right of the time. When spots taken are at least the capacity, the row says `Full`. It does not use a slash, which reads as a date.
+
+Class detail says `Full` in that same case. Otherwise it keeps `6 of 18 spots taken`.
+
+Shipped 2026-12-06. The agenda row and Upcoming classes use that label on the right of the time. Class detail says `Full` when the class is full.
+
+### L60. Red date headers
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+Schedule day headers use the theme tint as the background and accented text for the letters. Light mode is red with white letters. Dark mode is white with black letters. Upcoming classes uses the same header.
+
+Shipped 2026-12-06. The schedule and both Upcoming lists use that header. The hairline under it uses the same letter color.
+
+### L64. Hidden classes stand out for staff
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+Staff who can see hidden classes need to tell them apart from the published schedule at a glance. Today the agenda row adds a small `Hidden from members` line, and past rows are dimmed. Dimming is already taken by past days, so hidden cannot use it.
+
+The agenda row for a hidden class shows a `Hidden` badge with an eye-off icon beside the title, in a color that does not depend on the class color. It shows on a past row too. Class detail shows the same badge. Upcoming classes uses the same row.
+
+The month grid changes its markers:
+
+- A filled dot in the class color is a class this athlete has not reserved.
+- A star in the class color is a class this athlete has reserved.
+- An open ring in the class color is a hidden class. Only people who can see hidden classes get one.
+
+A reserved hidden class shows the star. A day can show a dot and a ring in the same color when it has a published and a hidden class in that color. Members never see a ring, because hidden classes are not in their payload.
+
+The wireframes say an open ring means not reserved and a filled dot means reserved (Flow A). This item replaces that.
+
+Shipped 2026-12-17, with a change to the markers above: a star was too small to tell from a dot, so reserved stays a filled dot and not reserved stays an open ring, as before. A hidden class this athlete has not reserved shows a × in the class color, beside the ring when the color also has a published class. A reserved hidden class is a filled dot. The badge is amber (the `warning` palette keys).
+
 ---
 
 ## Reservations and poles
 
 ### L5. Update a reservation note
 
-**Phase:** Phase 4  
+**Phase:** Phase 2 (built with [L6](#l6-pole-selection-at-reserve); moved from Phase 4 on 2026-12-17)  
 **Ready:** Rules written
 
-After reserving, the member can add or change the free-text note on that reservation. Phase 1 accepts the note on the reserve request and does not allow a later edit. The note stays free text. Showing the saved note, without editing it, is [L53](#l53-show-the-reservation-note).
+After reserving, the member can add or change the free-text note on that reservation until the class's reservation cutoff. After the cutoff it is read-only. Phase 1 accepts the note on the reserve request and does not allow a later edit. The note stays free text, with a maximum length checked in the app and on the server (500 characters unless the user picks another number). Showing the saved note, without editing it, is [L53](#l53-show-the-reservation-note).
+
+Shipped 2026-12-26 as session 2 of L6. Class detail opens **Edit reservation**, which changes the note and the poles together. The limit is 500 characters in the app and on the server. A canceled or view-only class is read-only.
 
 ### L53. Show the reservation note
 
@@ -181,26 +251,47 @@ Before reserve, the optional note field stays editable, which it already is. An 
 
 Shipped 2026-11-30. Class detail and the attendees list show the saved note. A blank note adds no line. The agenda row still shows the class note only.
 
-### L6. Structured pole selection
+### L6. Pole selection at reserve
 
-**Phase:** Phase 4  
-**Ready:** Named only
+**Phase:** Phase 2 (the last Phase 2 task; moved from Phase 4 on 2026-12-17)  
+**Ready:** Rules written. A few details are asked once before planning (see the phase 2 task).
 
-The member picks a pole instead of typing a note. Phase 1 is the free-text note in [L5](#l5-update-a-reservation-note). No pole catalog, no required-versus-optional rule, and no link to the pole already stored on the profile were specified.
+Some locations need to know which poles an athlete wants, and some do not. So the rule is per weekday, like the weekday location in [L1](#l1-per-weekday-location).
+
+- **Class form.** Each weekday row has a **Require pole selection** switch, off by default. A one-date edit can override it for that date. A class that does not repeat has the same switch for its one date.
+- **Reserve.** On a date that requires it, the member fills a pole form before the reservation is confirmed. At least one pole is required, and **Add another pole** adds more. The form says that poles are not guaranteed. The server rejects a member reserve with no pole on such a date.
+- **Picker.** The pole selector from the jump hard-metrics form: a DC Vault pole from the pole catalog, or brand, length, and weight. Flex and grip are not part of it.
+- **Storage.** Poles are their own field on the reservation, an ordered list copied at save time. They are not written into the note.
+- **Edit.** The member can change the poles and the note ([L5](#l5-update-a-reservation-note)) until the reservation cutoff. A date that requires poles keeps at least one.
+- **Show.** Class detail shows the poles under Note from athlete ([L53](#l53-show-the-reservation-note)). The attendees list shows them under the name.
+- A reservation made before the switch was turned on still stands with no poles. The member can add them until the cutoff.
+
+Not covered: ranking ([L7](#l7-multi-pole-preference-order)), a pinned pole ([L8](#l8-pinned-pole-quick-select)), series-wide updates ([L9](#l9-bulk-series-updates)), and staff editing a member's poles.
+
+Decided 2026-12-17:
+
+- A member may pick a DC Vault pole or enter their own. One app setting (`RESERVE_ALLOWS_CUSTOM_POLE`) turns custom poles off later.
+- The form says: "Pole requests help coaches plan. We can't guarantee a specific pole will be available."
+- Up to 5 poles. A brand is matched to the jump brand list; an unknown brand is saved as Other. Length is saved to 0.01 in.
+- Staff reserve (on the attendees list or an athlete's Upcoming) asks for poles but can **Skip**; the server does not require them for staff. Walk-in never asks.
+- A class that does not repeat keeps its switch on the series; a repeating class keeps it on each weekday row.
+- The note limit stays 500 characters.
+
+Session 1 shipped 2026-12-17: the switch (weekday, one date, a class that does not repeat), poles at reserve for members and staff, and poles on class detail and the attendees list. Session 2 shipped 2026-12-26: editing poles and the note until the cutoff ([L5](#l5-update-a-reservation-note)). A reservation that never had poles can still change only its note on a date that requires them; once it has poles, the last one stays.
 
 ### L7. Multi-pole preference order
 
 **Phase:** Phase 4  
 **Ready:** Named only
 
-The member ranks more than one pole. Depends on a structured selection ([L6](#l6-structured-pole-selection)). No ranking rules were written.
+The member ranks more than one pole. [L6](#l6-pole-selection-at-reserve) already allows several poles in the order added. It does not treat that order as a ranking. No ranking rules were written.
 
 ### L8. Pinned-pole quick-select
 
 **Phase:** Phase 4  
 **Ready:** Named only
 
-A saved pole the member can apply in one tap. Depends on [L6](#l6-structured-pole-selection). No pin rules were written.
+A saved pole the member can apply in one tap. Depends on [L6](#l6-pole-selection-at-reserve). No pin rules were written.
 
 ### L9. Bulk series updates
 
@@ -230,7 +321,33 @@ A lesson reservation waits for staff approval instead of saving immediately. Pha
 
 Staff can reserve an athlete after the reservation cutoff, or reserve an athlete who fails the group or age check. Phase 1 rejects both. Staff can already cancel someone else’s reservation after the cancellation cutoff, and that cancel returns the credit. Marking someone present does not recheck eligibility. How an override is confirmed, and whether it is written to an audit log ([L40](#l40-audit-log)), were not specified.
 
-A walk-in does not do this. A walk-in and a reservation are the same `classReservations` row. `walkIn` true means staff added that signup at check-in. It spends a credit the same way, and it can be marked present. It is allowed on the class’s calendar day and after, and it skips the reservation cutoff. It still rejects a future date, a full class, a view-only class, a canceled class, and a group or age mismatch. So staff can add an eligible athlete once the class day has started. They cannot book a future date after the cutoff, and they cannot put an ineligible athlete on the class.
+A walk-in does not do this. A walk-in and a reservation are the same `classReservations` row. `walkIn` true means staff added that signup at check-in. It spends a credit the same way, and it can be marked present. It is allowed on the class’s calendar day and after, and it skips the reservation cutoff. It still rejects a future date, a full class, a view-only class, a canceled class, and a group or age mismatch. So a walk-in can add an eligible athlete once the class day has started. It cannot book a future date, and it cannot put an ineligible athlete on the class. Reserving another athlete, including a future date, after the cutoff, onto a full class, or when they are ineligible, is [L61](#l61-coach-reserves-for-another-athlete).
+
+### L61. Coach reserves for another athlete
+
+**Phase:** Phase 2  
+**Ready:** Shipped
+
+Staff with `manage_classes` add a reservation for another athlete from the attendees screen, beside Walk-in, including a future class. It is a real signup: `walkIn` is false. A past date is allowed too. It spends a credit the same way a member reserve does. A shortfall uses the walk-in add-credit step: `manage_credits` can add the credits and then reserve. Closing before either action adds nothing and reserves no one. It is not a walk-in. A walk-in is still check-in on the class day or later, and it still skips the reservation cutoff.
+
+The reservation cutoff, a full class, and group or age eligibility do not reject this signup. A hidden class is allowed. A canceled class, a view-only class, someone already on that date, and a profile with no linked athlete are rejected. A dollar class confirms the price and is not charged.
+
+This is not [L12](#l12-override-reservation-cutoff-or-eligibility). L12 stays unassigned. There is no separate override step and no audit log.
+
+### L65. Staff cancel from an athlete's Upcoming classes
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+The team tab's Upcoming classes for one athlete is read-only. When the viewer may cancel that athlete's reservation (`manage_classes`, the same rule as staff cancel on the attendees row), each reserved row has a Cancel button. It uses the same confirm and the same request as staff cancel on the attendees row: the credit returns, the cutoff does not block it, and the athlete gets the [L31](#l31-reservation-canceled-by-staff) message.
+
+After a cancel the list reloads and the row is gone, the same as the member's own Upcoming classes. To undo a mistake, use **Add Reservation** on the class's attendees ([L61](#l61-coach-reserves-for-another-athlete)).
+
+A viewer without that permission sees the screen as it is now. The member's own Upcoming classes on the schedule tab is not this item.
+
+**Shipped 2026-12-17.** A canceled class has no button. The confirm's credit line uses the class's listed credit cost, the same as the attendees row.
+
+**Changed 2026-12-27.** Both Upcoming screens use one list with the schedule's rows. The canceled row used to stay, marked `Canceled by staff`, with Reserve.
 
 ---
 
@@ -360,9 +477,20 @@ The profile progress block can show the current quarter or the next quarter. Sma
 
 The block opens on the current quarter. If no grant covers the current quarter and a grant covers the next quarter, it opens on the next quarter. Website purchases and staff grants both count. Running out of credits does not by itself switch quarters. If neither quarter has a grant, it stays on the current quarter and keeps today’s empty state.
 
-The meter, attended count, remaining, reserved, and the expire line all follow the quarter on screen. Tapping the block still opens class history. Unlimited and “No classes this quarter” stay as they are in phase 1 for whichever quarter is showing.
+The meter, attended count, remaining, reserved, and the expire line all follow the quarter on screen. Tapping the block still opens class history. Unlimited and “No classes this quarter” stay as they are in phase 1 for whichever quarter is showing. The arc color is [L59](#l59-progress-meter-color).
 
 Shipped 2026-11-30. One progress response carries both quarters. A grant covers a quarter when its window overlaps that quarter, including a used-up grant, a removal, and a grant that ended earlier in the quarter. The app switches with the chevrons or a horizontal swipe. Class history’s quarter filter is unchanged.
+
+### L59. Progress meter color
+
+**Phase:** Phase 2  
+**Ready:** Rules written
+
+The profile semicircle is remaining credits over purchased for the quarter on screen. Full means credits are left. Empty means they are used up. The arc is one solid color.
+
+Green when the quarter is unlimited, or at least two thirds of the purchased credits remain. Yellow when at least one third remain and fewer than two thirds. Red when fewer than one third remain, including none left. Yellow and red are the meter colors, not the warning, gold, or destructive colors. An 8-credit quarter is green at 6–8 left, yellow at 3–5, and red at 0–2. The empty arc stays hidden. No gradient.
+
+Shipped 2026-12-06. The arc uses the theme green, yellow, and red. Unlimited stays green.
 
 ### L54. Package name on the admin purchases table
 
@@ -374,6 +502,30 @@ The website admin panel’s Registered Athletes table shows the membership colum
 The table looks up that package and shows its name and how many credits the purchase gave. The count is the grant created for that purchase, so a later edit to the package does not change an old row. Unlimited stays the word Unlimited. A row that is not `pkg:<id>`, including the older `8classes` values, keeps the stored text.
 
 Shipped 2026-12-01. The admin membership cell shows the current package name and that purchase’s grant count (`Open 8 · 8`, or `Open 8 · Unlimited`). A missing package or a purchase with no grant keeps the stored text. Checkout still writes `pkg:<id>`.
+
+### L62. Groups from registration
+
+**Phase:** Phase 2  
+**Ready:** Shipped
+
+A catalog purchase adds training groups by its package group: Fly Kids adds Fly Kids and Open / All Ages, and every other group adds Open / All Ages. The mapping is hard-coded in `server/lib/purchaseTrainingGroups.js`. Those groups are added to the athlete’s profile when a profile is already linked, when a profile is created or linked to that athlete, and when a profile is auto-linked to the matching athlete. Creating a profile also saves Open / All Ages. A profile that still has no groups counts as Open / All Ages for eligibility, and that fallback is not saved. Groups already on the profile stay. A member only receives purchase groups from an athlete on their own account.
+
+Shipped 2026-12-13. Packages have no training group setting. Purchases from the old hard-coded registration form add no groups.
+
+### L63. Active status from credit grants
+
+**Phase:** Phase 2  
+**Ready:** Shipped
+
+An athlete is active for the current quarter when a credit grant covers that quarter, or `alwaysActiveOverride` is set. A staff grant counts the same as a website purchase, so someone given credits without buying them is active.
+
+A grant counts when its source is not `staff_remove`, its quantity is null (unlimited) or above 0, and its window overlaps the current quarter (§4 of [CREDIT_INVENTORY.md](./CREDIT_INVENTORY.md)). A grant ended early still counts if its window still overlaps the quarter. Using up every credit does not make the athlete inactive. The quarter is `getCurrentQuarter`'s clock, the same as credit windows.
+
+Today's rule reads `purchases` only. An athlete is active when their latest purchase row has `quarter` equal to the current season name, and the purchase was created this calendar year (in winter, this year or last year). There is no buffer before or after the quarter: on March 1 a winter purchase stops counting. A purchase for next quarter does not count until that quarter starts. Because only the season name and the year are checked, last January's winter purchase also counts this December. The same rule is written twice: `isAthleteProfileActive` in `server/utils/rankingUtils.js`, and the list filter in `athletesController.js`.
+
+**Check first.** Whether every purchase row that should count also has a grant. Purchases from before the credit inventory, or from the old hard-coded registration form, may have none. If some do not, keep the purchase rule as a second way to be active, and say which rows need it.
+
+Shipped 2026-12-17. The check found purchases with no grant (on the local database, 3 of the 5 athletes active by purchase, one of them a current winter purchase from the old form). The purchase rule stays as a second path with the year fixed: a purchase counts when its season, resolved from its `createdAt` with the §4 window resolver, is the current quarter, so last January's winter purchase no longer counts in December and a purchase bought ahead counts once its quarter starts. Any matching purchase counts, not only the latest. That path is kept separate in `server/lib/activeStatus.js` so it can be removed once every active purchase has a grant. Both old copies of the rule now call that module, and the rankings list loads grants and purchases for the quarter in one query each.
 
 ### L27. History export
 
@@ -397,18 +549,28 @@ The member’s own Upcoming classes stays on the schedule tab. That screen can c
 
 ## Notifications and messaging
 
-Phase 1 already posts class cancel, time, and location changes, and credit add, remove, and end, in that athlete’s private Notifications conversation. The athlete can read it and cannot reply. Message all is a separate group for one class date, and the people on the class can reply. `notifyCoachOnReserve` is stored on the class and does not send.
+Phase 1 already posts class cancel, time, and location changes, and credit add, remove, and end, in that athlete’s private Notifications conversation. The athlete can read it and cannot reply. Message all is a separate group for one class date, and the people on the class can reply. Since L30, `notifyCoachOnReserve` tells each coach on that date in the coach's own Notifications conversation.
 
-L29–L31 were pulled out of the phase 1 notification work. The lesson reserve, the coach flag, and the staff cancel already exist. They do not send. L28 is a different path: the member picks a coach, instead of replying in Notifications.
+L29–L31 were pulled out of the phase 1 notification work. The lesson reserve already exists and does not send. The staff cancel sends since L31 shipped, and the coach flag since L30. L28 is a different path: Ask for help opens a normal conversation with DC Vault, instead of replying in Notifications.
 
-### L28. Message a coach on the class
+### L28. Ask for help
 
 **Phase:** Phase 2  
 **Ready:** Rules written
 
-A member messages one coach listed on that class. They pick the coach. That opens a normal conversation with that coach. The member does not need `manage_conversations`. The Notifications thread stays read-only. Replying inside Notifications is not the path.
+Changed 2026-12-17: the client does not want members messaging coaches. Questions go to him. The earlier rule (a member picks a coach on the class) is dropped.
 
-The coach list is the same one as [L45](#l45-coaching-classes-on-the-coachs-calendar): the series coaches, unless that date has its own list. An empty coach list has no one to pick.
+**Ask for help** is on class detail and in the More menu, Account section. It opens a normal direct conversation with the DC Vault admin profile (`athleteProfileId` 2, hard-coded as `HELP_ATHLETE_PROFILE_ID` in the app). The member does not need `manage_conversations`. The Notifications thread stays read-only. Replying inside Notifications is not the path.
+
+- When the member already has a direct conversation with that profile, the button opens it.
+- Otherwise it opens the new-conversation screen addressed to DC Vault, with a line of help text that is not sent: `Hi Sam, what can we help you with? Send your question here and we'll get back to you.` From a class it names the class: `Hi Sam, what can we help you with for Open Vault on Tuesday, Aug 25? …`
+- From a class, the message box also starts with `About Open Vault on Tuesday, Aug 25, 4:00 PM – 6:00 PM: `, in a new or existing conversation, so the admin sees which class the question is about. The member can edit it.
+- The message box has focus when the screen opens, with the cursor after any prefilled text.
+- The More menu header has the messages button, like the other tabs.
+- Nothing is created until the member sends, so the admin's inbox only gets threads with a question. A normal new conversation (the profile Message button) shows no help text.
+- The button is hidden when the selected profile is the admin profile.
+
+Shipped 2026-12-17. App only. No server change.
 
 ### L29. Lesson reserved notice
 
@@ -424,12 +586,16 @@ One message in the athlete’s Notifications conversation when a lesson is reser
 
 When `notifyCoachOnReserve` is on, tell the coaches listed on that class that someone reserved. The flag is already stored. An empty coach list sends nothing.
 
+Shipped 2026-12-17. Each coach on that date gets one message in their own Notifications conversation: `QA Athlete reserved Open Vault on Aug 25 at 4:00 PM.` then View class. It is sent as the reserved athlete. A member reserve and a staff reserve for another athlete both send. The athlete who was reserved, and a coach who made the reserve, are not told about it. Cancel sends nothing to coaches.
+
 ### L31. Reservation canceled by staff
 
 **Phase:** Phase 2  
 **Ready:** Rules written
 
-One message in that athlete’s Notifications conversation when staff cancel their reservation. Phase 1 already deletes the signup and returns the credit, including after the cancellation cutoff, and sends nothing.
+One message in that athlete’s Notifications conversation when staff cancel their reservation. Phase 1 already deletes the signup and returns the credit, including after the cancellation cutoff.
+
+Shipped 2026-12-16. The message is `Your reservation for Open Vault on Aug 25 at 4:00 PM was canceled. 1 class was returned.` The credit sentence is left out when no held credit came back, and the message ends with View class. There is no note and no switch. A member cancel, and a staff member canceling a profile on their own account, send nothing.
 
 ### L32. Class reminders
 
@@ -557,7 +723,7 @@ These stay open in PRD §16. They are listed here so a phase split does not drop
 | Topic | What is still open | Related item |
 | --- | --- | --- |
 | Roster privacy | Members can see names and photos for now. Tighten to coaches only if gym culture changes. | — |
-| Training group fallback | An athlete with no groups counts as Open / All Ages, and nothing is saved. Still open: derive a saved group from a purchase, or require an admin to set one. | — |
+| Training group fallback | An athlete with no groups counts as Open / All Ages, and nothing is saved. Still open: derive a saved group from a purchase, or require an admin to set one. | [L62](#l62-groups-from-registration) |
 | Walk-in overdraft | Do not build a debt ledger until this is chosen. | [L16](#l16-overdraft-credits) |
 | Automatic discount eligibility | How non-time-based discounts are verified, and whether they stack with manual codes. | [L23](#l23-automatic-discounts) |
 | Calendar timezone | Confirm the IANA zone when the sync is built. | [L37](#l37-separate-google-calendar-sync) |

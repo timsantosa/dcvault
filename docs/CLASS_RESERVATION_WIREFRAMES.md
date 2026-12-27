@@ -3,7 +3,7 @@
 **Companion to:** [CLASS_RESERVATION_SYSTEM.md](./CLASS_RESERVATION_SYSTEM.md)  
 **Audience:** Client design review (walkthrough)  
 **Status:** Proposed UI for MVP / dark launch — not pixel-final  
-**Last updated:** 2026-11-30  
+**Last updated:** 2026-12-26  
 **Aligned with PRD:** v1.3
 
 This document is the screen-by-screen version of the PRD. It is meant to be walked through live: start at Flow A and follow the numbered taps. Engineering detail and data models live in the PRD. Later-phase requirements live in [CLASS_RESERVATION_LATER_PHASES.md](./CLASS_RESERVATION_LATER_PHASES.md) and are only mentioned here when they affect what someone sees on a phone. If this file and the PRD disagree about the dark launch, the **PRD is the source of truth**.
@@ -30,7 +30,7 @@ Beta is per-user, using the existing permissions system. Non-beta members keep t
 
 | Permission            | Typical role               | What it unlocks                                                              |
 | --------------------- | -------------------------- | ---------------------------------------------------------------------------- |
-| `reserve_classes`     | Beta members               | New Schedule tab, reserve / cancel, credits on profile                       |
+| `reserve_classes`     | Everyone (Base role)       | New Schedule tab, reserve / cancel, credits on profile                       |
 | `view_class_roster`   | Members + coaches (MVP)    | Names and photos on the attendees screen                                     |
 | `manage_attendance`   | Coaches                    | Check-in and walk-ins                                                        |
 | `manage_classes`      | Coaches (optional) / admin | Create / edit / cancel / delete classes, cancel for someone else, edit the class-package catalog |
@@ -80,7 +80,7 @@ Athlete profile ──────┘           Cancel / delete class
 | Marker                    | Meaning                                                 |
 | ------------------------- | ------------------------------------------------------- |
 | Colored left bar          | Class / group color (Open, Adult, Elite, Private, etc.) |
-| `6/18`                    | Spots taken / capacity                                  |
+| `3 of 18`, or `Full`      | Spots taken, or no spots left                           |
 | **Reserved**              | Selected athlete already has a spot                     |
 | **Full**                  | Hard stop — no waitlist in MVP                          |
 | **Not eligible** + reason | Visible, but Reserve is blocked                         |
@@ -97,6 +97,7 @@ Class-type color stays on the **list rows**. The month grid uses a **different**
 | ------ | ---------------------------------------------------- |
 | Filled dot in the class color | This athlete has a reservation for that class color |
 | Open ring in the class color | That class is on the day, and this athlete has not reserved |
+| × in the class color | A hidden class in that color that this athlete has not reserved. Staff only (L64) |
 | (none) | No classes                                           |
 
 A day can show one marker per class color. Two classes that share a color share a marker, and a reservation fills it. A class with no color uses the app tint. The row’s left bar uses the same color.
@@ -124,6 +125,8 @@ Replaces the current Google Calendar view **only** for beta users. Same tab, sam
 
 There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past rows are dimmed. Whole months load around today, and more load as the person moves. A month’s classes show up together. Older attendance is Class history, opened by tapping the progress block on the profile. A website calendar for coaches is later (L46).
 
+Day headers use the theme tint as the background and accented text for the letters. Light mode is red with white letters. Dark mode is white with black letters. Upcoming classes uses the same header.
+
 ```
 ┌─────────────────────────────────────┐
 │ 9:41                           ▂▅▇  │
@@ -145,7 +148,7 @@ There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past r
 │                                     │
 │  TUESDAY, AUG 25                    │
 │  ┌─ Open ───────────────────────┐   │
-│  │ 4:00–6:00 PM           6/18  │   │
+│  │ 4:00–6:00 PM        6 of 18  │   │
 │  │ Open Vault                   │   │
 │  │ Summer 2026                  │   │
 │  │ DC Vault                     │   │
@@ -155,7 +158,7 @@ There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past r
 │  │              [ Reserve ]     │   │
 │  └──────────────────────────────┘   │
 │  ┌─ Elite ──────────────────────┐   │
-│  │ 6:30–8:00 PM            2/8  │   │
+│  │ 6:30–8:00 PM         2 of 8  │   │
 │  │ Elite Development            │   │
 │  │ Summer 2026                  │   │
 │  │ Not eligible · Open group    │   │
@@ -178,7 +181,7 @@ There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past r
   - **Remaining** = unused credits of grants that overlap that quarter.
   - **Reserved** = upcoming spots in that quarter.
   - **Expiring** = how many of those remaining credits expire on the soonest date (`4 expire Sep 30`), not just the date.
-- Month markers use the class color. An open ring means the class is that day and Emma has not reserved. A filled dot means she has a reservation in that color. The row’s left bar uses the same color. The markers stay dots only.
+- Month markers use the class color, one per color. An open ring means the class is that day and Emma has not reserved. A filled dot means she has a reservation in that color. Staff also get a × for a hidden class they have not reserved, beside the ring when the same color has a published class too. A reserved hidden class is a filled dot. Members never see a ×. The row’s left bar uses the same color.
 - The class description shows under the place, two lines, and a longer description is cut off. No description adds no line. The class note stays under the description when one is set.
 - Each class names the quarter of its date, under the title. Two classes on the same day share that name, such as `Summer 2026`. The month grid does not show it.
 - Past classes stay in the same list, dimmed — no toggle.
@@ -228,7 +231,9 @@ There is **no Upcoming / Past toggle**. The agenda is one scrolling list. Past r
 └─────────────────────────────────────┘
 ```
 
-Before reserve, the optional note field stays editable. After reserve, that editor is gone. When this athlete’s note is not empty, it shows as text under **Note from athlete**. The class note above it stays the class note. An empty note adds no line.
+Before reserve, the optional note field stays editable. After reserve, that editor is gone and **Edit note** opens it in a sheet until the reservation cutoff (see **Edit reservation** in A3). When this athlete’s note is not empty, it shows as text under **Note from athlete**. The class note above it stays the class note. An empty note adds no line.
+
+**Ask for help** (L28): a small tertiary button at the end of the class info, after the note. It opens the member's conversation with DC Vault, or a new one whose screen says `Hi Sam, what can we help you with for Open Vault on Tuesday, Aug 25? Send your question here and we'll get back to you.` That line is not sent. The message box starts with `About Open Vault on Tuesday, Aug 25, 4:00 PM – 6:00 PM: `, also in an existing conversation, so DC Vault sees the class. The box has focus with the cursor at the end, ready to type. The More menu has the same item in Account, without the class, and its header has the messages button like the other tabs. Hidden when the selected profile is the DC Vault admin profile.
 
 **Attendees:** class detail has a small tertiary **View attendees** button beside the spots count when the user has `view_class_roster` (planned default for members in MVP — confirmed OK for now). It opens the attendees screen: reserved people, then walk-ins, with names, photos, training-group labels, and a reservation note when one is set. A missing photo shows initials. Nobody signed up says **No one is on this class yet.** Tapping a name opens their existing athlete profile, with the Athletes roster underneath when it is not already there, and with the same privacy rules as today. Without `view_class_roster` or `manage_attendance`, the member only sees the count (“6 of 18”) and no View attendees button. The schedule row’s **Check in** button opens this same screen (Flow F). When Reserve or Cancel cannot be used, the button stays at the bottom of class detail, disabled, with the reason underneath. Each attendees row has a ⋯ menu for `manage_classes` (Flow G4).
 
@@ -249,6 +254,44 @@ Summer 2026 · 8 remaining · 3 reserved       Summer 2026 · 7 remaining · 4 r
 ```
 
 Cancel cutoff still lives on class detail (“Cancel up to 24 hours before start”) so it is readable before they tap; it does not appear as a blocking confirm.
+
+**Pole step (L6).** On a date that requires pole selection, Reserve first opens **Choose your poles**. The member picks a DC Vault pole, or turns the switch off and enters brand, length, and weight. At least one pole is needed; **Add another pole** adds a row (up to 5), and each row has Remove when there is more than one. On a priced class the button is **Continue** and the same modal then shows the price confirm (D2); otherwise it is **Reserve**. Back closes it and reserves nothing.
+
+```
+│        Choose your poles            │
+│            All Ages                 │
+│  Pole requests help coaches plan.   │
+│  We can't guarantee a specific pole │
+│  will be available.                 │
+│  Pole 1                             │
+│  DC Vault Pole               [ON]   │
+│  Pole              [10' 8" 90 KIDS] │
+│        + Add another pole           │
+│  [ Back ]                           │
+│  [ Reserve ]                        │
+```
+
+Class detail then shows **Poles** under Note from athlete, one line per pole (`10' 8" 90 KIDS`). Staff + Reserve (F2) and Reserve on an athlete's Upcoming list show the same step with **Skip**. Walk-in does not ask.
+
+**Edit reservation (L5).** Until the reservation cutoff, class detail shows **Edit note and poles** under the note and poles, or **Edit note** when the date does not ask for poles and none are saved. It opens a sheet with the saved values. **Save** replaces both, and **Back** changes nothing. After the cutoff the button is gone and the note and poles are read-only.
+
+```
+│         Edit reservation            │
+│            All Ages                 │
+│  Pole requests help coaches plan.   │
+│  We can't guarantee a specific pole │
+│  will be available.                 │
+│  Note (optional)                    │
+│  [ Working on short approach     ]  │
+│  Pole 1                             │
+│  DC Vault Pole               [ON]   │
+│  Pole              [10' 8" 90 KIDS] │
+│        + Add another pole           │
+│  [ Back ]                           │
+│  [ Save ]                           │
+```
+
+On a date that requires poles, the last saved pole has no Remove. A reservation with no poles yet starts with **Add a pole** and can save the note alone. Without poles to show, the sheet has only the note.
 
 ### A4. Same class, now reserved
 
@@ -322,7 +365,7 @@ The class is never silently missing. The member can open it and read why they ca
 
 ```
 │  Open Vault                         │
-│  18 of 18 spots taken               │
+│  Full                               │
 │  ████████████████████  FULL         │
 │                                     │
 │  ┌─────────────────────────────┐    │
@@ -395,7 +438,7 @@ Credits bought on the website show up here automatically. Staff no longer need t
 
 Private lessons use the same Schedule tab. There is **no request / wait / approve loop in MVP**. A lesson is a normal class configured with a dollar price, a small capacity, and notify-on-reserve. It does not spend group credits, and the website does not sell lesson packs.
 
-Reserving a credit class is still one tap (Flow A). Reserving a **dollar** class asks the member to confirm the price, then saves the spot. MVP does not call PayPal. Staff send the invoice themselves. Notifying the coaches on reserve is later (L30 in the later-phases doc). The flag is stored and does not send.
+Reserving a credit class is still one tap (Flow A). Reserving a **dollar** class asks the member to confirm the price, then saves the spot. MVP does not call PayPal. Staff send the invoice themselves. With **Notify coach on reserve** on, each coach on that date gets one message in their own Notifications conversation (L30).
 
 ### D1. Member sees a lesson slot
 
@@ -473,7 +516,7 @@ Semicircle is remaining vs total purchased for the quarter on screen. “Attende
 
 **Empty state:** when no finite or unlimited grant covers the quarter on screen, hide the semicircle and show `No classes this quarter`. The attended count and the chip line still show. That sentence stays the same on the next quarter.
 
-The line under the meter is the quarter chip with the name left off. The heading already names the quarter. The arc’s remaining count is that same number.
+The line under the meter is the quarter chip with the name left off. The heading already names the quarter. The arc’s remaining count is that same number. The arc is green when the quarter is unlimited or at least two thirds of the credits remain, yellow from one third up to that, and red below that.
 
 Small arrows sit on the left and right of the quarter label. The right arrow shows the next quarter. The left arrow returns to the current quarter. The arrow with nowhere to go is disabled. A horizontal swipe moves between those same two quarters. It opens on the current quarter unless nothing covers this quarter and something covers the next one. There is no earlier quarter and no quarter after the next one.
 
@@ -481,11 +524,11 @@ Training group is **read-only** for the athlete. Staff change it on **Edit Profi
 
 ### E2. Upcoming classes (from profile)
 
-From your own profile, this is the schedule tab. The schedule stays underneath, so Back returns there. The chip at the top is the selected calendar day’s quarter, the same chip as the schedule. Canceling a row previews that class’s quarter. The row is the schedule row, so a class description shows here too, two lines, above the class note. No description adds no line.
+From your own profile, this is the schedule tab. The schedule stays underneath, so Back returns there. The chip at the top is the selected calendar day’s quarter, the same chip as the schedule. Canceling a row previews that class’s quarter. The list is every upcoming reservation, however far out, not only the months the calendar has loaded. The row is the schedule row, so a class description shows here too, two lines, above the class note. No description adds no line.
 
-From another athlete’s profile, the same link stays on the team tab. It shows when you can already open their class history: `manage_credits`, or one of your own profiles that is not the selected one and you have `reserve_classes`. That list is their reservations. It does not switch the schedule tab, and it does not offer Reserve or Cancel.
+From another athlete’s profile, the same link stays on the team tab. It shows when you can already open their class history: `manage_credits`, or one of your own profiles that is not the selected one and you have `reserve_classes`. That list is their reservations. It does not switch the schedule tab. With `manage_classes`, each reserved row has **Cancel** on the right (L65): the same confirm as staff cancel on the attendees row (`Cancel Emma's reservation?` / `1 credit is returned. Emma gets a message in Notifications.` / Back, Cancel for Emma), and the athlete gets the L31 message. The list then reloads and the row is gone, the same as your own list. The rows are the schedule rows, but tapping one does not open the class. A canceled class has no button. Without `manage_classes` the rows have no buttons.
 
-Rows are grouped under sticky day headers in the same form as the schedule (`Tuesday, Dec 2`, and `Today, Tuesday, Dec 2` when the class is today). Several classes on one day share that header. The header stays put while that day’s cards scroll. The card starts with the time.
+Rows are grouped under sticky day headers in the same form as the schedule (`Tuesday, Dec 2`, and `Today, Tuesday, Dec 2` when the class is today). The header uses the same tint background and accented letters as the schedule. Several classes on one day share that header. The header stays put while that day’s cards scroll. The card starts with the time.
 
 ```
 ┌─────────────────────────────────────┐
@@ -502,6 +545,19 @@ Rows are grouped under sticky day headers in the same form as the schedule (`Tue
 │  4:00–6:00 PM                       │
 │  Open Vault              Reserved   │
 └─────────────────────────────────────┘
+```
+
+Another athlete's list, staff with `manage_classes` (L65):
+
+```
+│  TUESDAY, DEC 2                     │
+│  4:00–6:00 PM                       │
+│  Open Vault              Reserved   │
+│                          [ Cancel ] │
+│                                     │
+│  5:00–5:45 PM                       │
+│  Open Vault              Reserved   │
+│                          [ Cancel ] │
 ```
 
 
@@ -591,6 +647,8 @@ Each person has their own tertiary **Check in** button, with a large tap target,
 │  ┌─────────────────────────────┐    │
 │  │ (photo) Emma Dunne          │    │
 │  │  14'7" 180                  │    │
+│  │  Poles: 14' 150 UCS ·       │    │
+│  │    10' 8" 90 UCS            │    │
 │  │            Checked in (●)   │    │
 │  └─────────────────────────────┘    │
 │  ┌─────────────────────────────┐    │
@@ -598,6 +656,7 @@ Each person has their own tertiary **Check in** button, with a large tap target,
 │  │                   Check in  │    │
 │  └─────────────────────────────┘    │
 │                                     │
+│  [ + Reserve ]                      │
 │  [ + Walk-in ]                      │
 │                                     │
 │  WALK-INS                           │
@@ -608,7 +667,7 @@ Each person has their own tertiary **Check in** button, with a large tap target,
 │  └─────────────────────────────┘    │
 ```
 
-**Interaction:** the name and the button are separate presses. No extra confirm on the happy path. Each row shows the athlete’s profile photo, or initials when they have none. **+ Walk-in** is a secondary button under the reserved list. A profile in one or more training groups shows those labels under the name (`Fly Kids, Elite Development`). No groups means no group line. A reservation note that is not empty shows under the name, below those labels. An empty note adds no line. Anyone who can open this list can read it. It is not editable here. A walk-in row on this coach view keeps the added-at and cost line after the labels, separated by ` · `.
+**Interaction:** the name and the button are separate presses. No extra confirm on the happy path. Each row shows the athlete’s profile photo, or initials when they have none. **+ Walk-in** is a secondary button under the reserved list. **+ Reserve** sits with it for `manage_classes`, including a future class where Walk-in is hidden. It is hidden on a canceled or view-only class. The sheet searches athletes the same way as a walk-in. The signup is a reservation (`walkIn` false) and spends a credit. The cutoff, a full class, and group or age do not block it. A shortfall offers the same add-credit step. Close before either action adds nothing and reserves no one. A profile in one or more training groups shows those labels under the name (`Fly Kids, Elite Development`). No groups means no group line. A reservation note that is not empty shows under the name, below those labels. An empty note adds no line. Anyone who can open this list can read it. It is not editable here. Poles chosen at reserve (L6) show below the note as `Poles: 14' 150 UCS · 10' 8" 90 UCS`; no poles adds no line. A walk-in row on this coach view keeps the added-at and cost line after the labels, separated by ` · `.
 
 Someone who reserved and is never checked in is a **no-show**. There is no separate “mark no-show” button — the credit was already taken at reserve time.
 
@@ -684,14 +743,14 @@ Going negative so the next purchase pays it back is **not decided**. It is parke
 │  Emma · Open / All Ages      [▾]    │
 │  ...same member calendar...         │
 │                                     │
-│  Staff also see hidden classes      │
-│  marked “Hidden from members”.      │
+│  Staff also see hidden classes,     │
+│  with a [👁̸ Hidden] badge.           │
 │  Canceled classes stay on the list  │
 │  marked Canceled.                   │
 └─────────────────────────────────────┘
 ```
 
-Hidden classes appear for staff so they can edit them; members never see them.
+Hidden classes appear for staff so they can edit them; members never see them. A hidden class shows an amber `Hidden` badge with an eye-off icon beside its title, on past rows too, in Upcoming classes, and under the title on class detail (L64). The month grid marks it with a ×.
 
 ### G2. Create class — main sheet
 
@@ -719,6 +778,7 @@ One form covers every current use case (open class, age-restricted, private, mee
 │  Sun  11:30 AM – 1:00 PM            │
 │  Tue   6:00 PM – 8:00 PM            │
 │       The Pit                       │
+│       Require pole selection [ON]   │
 │  Thu   7:00 PM – 8:30 PM            │
 │  [ + Add day / time ]               │
 │                                     │
@@ -769,13 +829,17 @@ One form covers every current use case (open class, age-restricted, private, mee
 
 **Custom repeat:** a series can be mixed days and times (Sunday 11:30, Tuesday 6 PM, Thursday 7 PM) instead of “every Tuesday only.” Simple weekly is still the default shortcut. The day list starts on the weekday of the series start date, then the rest of the week, wrapping after Saturday. Add weekday picks the next free day in that order. Changing the series start date reorders the rows and the picker. Days already chosen stay on their weekdays. There is one facility field. It shows the place for the date you have open. Saving this date stores that place on the date. Saving the whole series stores it on the series when you changed the field. Each weekday row can set its own facility and address. A blank row keeps the series name and address. Tuesday above is at The Pit; Sunday and Thursday stay at the series facility. Saving this date does not change the weekday row.
 
-**End date** is optional. That last date is included. Leave it empty and the series keeps going. A one-week camp sets the end on the last day and adds a slot for each weekday it meets. A class that does not repeat is a single date.
+**Require pole selection (L6):** each weekday row has its own switch, off by default (Tuesday above is on). A class that does not repeat shows one switch for its date. Editing one date shows one switch for that date; saving this date stores it on the date only, so a Tuesday can be turned off without changing the weekday row. On a date where it is on, members choose poles before reserving (A3).
+
+**End date** is required before the app saves a repeating series. That last date is included. Saving one date of a series does not require an end date and does not write one. The server still accepts a series with no end date. A one-week camp sets the end on the last day and adds a slot for each weekday it meets. A class that does not repeat is a single date.
 
 **Cutoffs** are **how long before start**, not “3:30 PM that day.” Same idea for reserve and cancel (often both 24 hours before).
 
 **Cost** is credits, money, or both. Charging mechanics for dollar cost are a follow-up engineering session. The fields are here so staff can describe events and lessons correctly.
 
 **Display-only** (meets, breaks): turn **Members can reserve** off. The item still shows on the schedule.
+
+**Notify coach on reserve:** when on, each coach listed on that date gets `QA Athlete reserved Open Vault on Aug 25 at 4:00 PM.` with View class in their own Notifications conversation. The coach who made the reserve, and the athlete who was reserved, are not told.
 
 **Private lesson:** capacity 1 (or 2 for semi-private), notify-coach as needed, credit and/or dollar cost. **Requires approval is not on this MVP form** — the slot reserves immediately like any other class.
 
@@ -794,17 +858,22 @@ Saving a repeating class asks:
 │  │     Sun / Tue / Thu         │    │
 │  │                             │    │
 │  │  Notify reserved athletes   │    │
-│  │  [ON]                       │    │
+│  │  [OFF]                      │    │
+│  │  People reserved on a       │    │
+│  │  changed date get one       │    │
+│  │  message. Time, date,       │    │
+│  │  place, and cancel count.   │    │
+│  │  Past dates are skipped.    │    │
 │  │                             │    │
 │  │  [ Cancel ]      [ Save ]   │    │
 │  └─────────────────────────────┘    │
 ```
 
-The notify switch and optional message appear when this save changes the time, date, or location for the scope they pick. A title-only save does not ask. Staff can **save without notifying**. Bulk “update pole note on every week of the series” is **not** a separate MVP tool — series edit covers the whole series, single-instance edit covers one day. Moving one class to another day is a single-instance edit. The other weeks stay on their usual days. Moving a class that does not repeat changes that class’s date.
+The notify switch starts off. The sentence under it shows whenever the switch does, including while it is off. The optional message appears only while the switch is on. The switch appears when this save changes the time, date, or location for the scope they pick. A title-only save does not ask. Staff can **save without notifying**. Bulk “update pole note on every week of the series” is **not** a separate MVP tool — series edit covers the whole series, single-instance edit covers one day. Moving one class to another day is a single-instance edit. The other weeks stay on their usual days. Moving a class that does not repeat changes that class’s date.
 
 ### G4. Cancel a member’s reservation (staff)
 
-On each attendees row, staff with `manage_classes` get a ⋯ popover. Cancel deletes the signup and returns the credit, including after the member cutoff and after the class has started. A free or dollar class used no credit. Adjust credits opens the existing screen with the Athletes roster anchored underneath. No message is sent.
+On each attendees row, staff with `manage_classes` get a ⋯ popover. Cancel deletes the signup and returns the credit, including after the member cutoff and after the class has started. A free or dollar class used no credit. Adjust credits opens the existing screen with the Athletes roster anchored underneath. The athlete gets one message in their Notifications conversation (L31), with View class. A profile on the staff member's own account gets none, and the confirm leaves that line out.
 
 ```
 │  Emma Dunne                    ⋯    │
@@ -819,9 +888,17 @@ On each attendees row, staff with `manage_classes` get a ⋯ popover. Cancel del
 Then:
 
 │  Cancel Emma's reservation?         │
-│  1 credit is returned.              │
+│  1 credit is returned. Emma gets a  │
+│  message in Notifications.          │
 │                                     │
 │  [ Back ]     [ Cancel for Emma ]   │
+
+Emma's Notifications:
+
+│  Your reservation for Open Vault on │
+│  Aug 25 at 4:00 PM was canceled.    │
+│  1 class was returned.              │
+│  View class                         │
 ```
 
 ### G5. Cancel class vs delete class
@@ -839,8 +916,11 @@ CANCEL CLASS (reversible)
 │  ( ) This class only                │
 │  ( ) Entire series                  │
 │                                     │
-│  Notify reserved athletes    [ON]   │
-│  Optional message…                  │
+│  Notify reserved athletes    [OFF]  │
+│  People reserved on a changed date  │
+│  get one message. Time, date,       │
+│  place, and cancel count. Past      │
+│  dates are skipped.                 │
 │                                     │
 │  [ Back ]     [ Cancel class ]      │
 └─────────────────────────────────────┘
@@ -1053,7 +1133,7 @@ When staff cancel a class or change its time, date, or location, they get an opt
 │  └─────────────────────────────┘    │
 ```
 
-The athlete opens Notifications from the message list. They can read it and cannot reply. A message from the server is shown as from DC Vault. The athlete’s own message still uses their name. Each date says what changed, including the previous value, and **View class** opens that date on the schedule. Messaging one coach on the class is later (L28 in the later-phases doc).
+The athlete opens Notifications from the message list. They can read it and cannot reply. A message from the server is shown as from DC Vault. The athlete’s own message still uses their name. Each date says what changed, including the previous value, and **View class** opens that date on the schedule. To ask a question, the member taps **Ask for help** on class detail or in More (L28), which opens a normal conversation with DC Vault.
 
 Member lock screen (the existing message push):
 
@@ -1161,7 +1241,7 @@ No new chrome, no disabled Reserve button, no “you don’t have access” empt
 └─────────────────────────────────────┘
 ```
 
-They keep reserving in Zen Planner until they are granted `reserve_classes`.
+They keep reserving in Zen Planner until they are granted `reserve_classes`. Since 2026-12-17 the Base role has it, so this view is only for an account without Base.
 
 ---
 
@@ -1175,6 +1255,7 @@ They keep reserving in Zen Planner until they are granted `reserve_classes`.
 | Class canceled / time / location changed | Athletes reserved on an affected upcoming date | One message in that athlete’s Notifications conversation (unless notify is off) |
 | Staff message the class                  | Reserved roster            | Class conversation                       |
 | Staff add, remove, or end credits        | That member                | One message in that athlete’s Notifications conversation |
+| Staff cancel one reservation             | That athlete (not one on the staff member’s own account) | One message in that athlete’s Notifications conversation |
 
 
 ---
@@ -1202,7 +1283,7 @@ Call these out so the review stays on launch scope. The writeups, and the place 
 - Refunds in-app (coach handles money; admin adjusts credits)
 - Email / SMS / 24-hour class reminders
 - Auto-delete of messages (class conversations ~2 weeks; other types 6 months)
-- Messaging one coach on the class, a lesson-reserved notice, notifying coaches when someone reserves, and a notice when staff cancel one reservation (L28–L31). Credit changes already post in that athlete’s Notifications conversation. Staff cancel returns the credit and does not send.
+- Messaging a coach on the class (dropped; Ask for help goes to DC Vault, L28) and a lesson-reserved notice (L29). Credit changes and a staff cancel of one reservation (L31) already post in that athlete’s Notifications conversation. Notifying coaches when someone reserves (L30) posts in each coach’s own Notifications conversation.
 - Personal Apple/Google calendar subscription
 - Replacing the public website calendar or turning off Zen Planner for everyone
 - A website calendar where coaches build classes. The app is the only editor for the dark launch.

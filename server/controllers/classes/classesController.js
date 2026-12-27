@@ -15,8 +15,9 @@ const { classNotice, pairsForNotice, readNoticeRequest } = require('../../lib/cl
 const { day, clock, timestamp } = require('../../lib/dates');
 const { classStartInstant } = require('../../lib/memberSchedule');
 const { reservationEffects, reallocatePaused, sessionOnDate } = require('../../lib/reservations');
-const { athleteProfileBelongsToUser } = require('../../middlewares/mobileAuthMiddleware');
+const { ownsAthleteProfile } = require('../../lib/permissions');
 const { postAthleteNotice } = require('../../utils/messagesUtils');
+const { callerId, parseId } = require('../../lib/ids');
 
 async function listClasses(req, res, db) {
   try {
@@ -153,10 +154,7 @@ async function writeClass(req, res, db, prepareFor, sendNotices) {
     return;
   }
   const telling = sendNotices && prepared.value.notifyRequested === true;
-  const noticeRequest = readNoticeRequest(req.body, telling, (senderId) => (
-    athleteProfileBelongsToUser(senderId, req.user || {})
-    || athleteProfileBelongsToUser(String(senderId), req.user || {})
-  ));
+  const noticeRequest = readNoticeRequest(req.body, telling, (senderId) => ownsAthleteProfile(req.user, senderId));
   if (!noticeRequest.ok) {
     res.status(400).json({ ok: false, message: noticeRequest.message });
     return;
@@ -202,7 +200,7 @@ async function writeClass(req, res, db, prepareFor, sendNotices) {
 
 // Load a non-deleted series, or send 400/404 and return null.
 async function findLiveSeries(req, res, db) {
-  const id = parseRouteId(req.params.id);
+  const id = parseId(req.params.id);
   if (!id) {
     res.status(400).json({ ok: false, message: 'Invalid class id.' });
     return null;
@@ -304,6 +302,7 @@ async function replaceChildren(db, seriesId, prepared, transaction) {
       endTime: slot.endTime,
       location: slot.location,
       locationAddress: slot.locationAddress,
+      requirePoleSelection: slot.requirePoleSelection,
     }, { transaction: transaction });
   }
   for (let i = 0; i < prepared.coachIds.length; i += 1) {
@@ -409,6 +408,7 @@ function graphFromRow(row) {
       color: plain.color,
       note: plain.note,
       notifyCoachOnReserve: plain.notifyCoachOnReserve,
+      requirePoleSelection: Boolean(plain.requirePoleSelection),
       canceledAt: plain.canceledAt,
       deletedAt: plain.deletedAt,
       createdByUserId: plain.createdByUserId,
@@ -423,6 +423,7 @@ function graphFromRow(row) {
       locationAddress: slot.location == null || String(slot.location).trim() === '' || slot.locationAddress == null
         ? null
         : slot.locationAddress,
+      requirePoleSelection: Boolean(slot.requirePoleSelection),
     })).sort((a, b) => a.weekday - b.weekday),
     occurrences: (plain.occurrences || []).map((occurrence) => ({
       occursOn: day(occurrence.occursOn),
@@ -473,6 +474,7 @@ function toClassSeriesJson(row) {
     color: series.color,
     note: series.note,
     notifyCoachOnReserve: series.notifyCoachOnReserve,
+    requirePoleSelection: series.requirePoleSelection,
     canceledAt: timestamp(series.canceledAt),
     deletedAt: timestamp(series.deletedAt),
     createdByUserId: series.createdByUserId,
@@ -506,24 +508,6 @@ function listedIds(value) {
     }
   });
   return ids;
-}
-
-// Signed-in user id, or null.
-function callerId(req) {
-  const id = req.user && req.user.id;
-  if (typeof id === 'number' && Number.isInteger(id) && id > 0) {
-    return id;
-  }
-  return null;
-}
-
-// Positive integer route id, or null.
-function parseRouteId(value) {
-  const id = parseInt(value, 10);
-  if (!Number.isInteger(id) || id < 1) {
-    return null;
-  }
-  return id;
 }
 
 // Date, then start time, then series id.
@@ -788,6 +772,7 @@ function coded(status, message) {
 }
 
 module.exports = {
+  sendClassNotices,
   listClasses,
   loadExpandedSessions,
   loadClassGraph,

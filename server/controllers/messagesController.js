@@ -16,7 +16,7 @@ const { uploadBufferToCloudinary } = require('../lib/cloudinaryUploadFromBuffer'
 const { loadClassGraph } = require('./classes/classesController');
 const { sessionOnDate } = require('../lib/reservations');
 const { canMessageClass, classMessagePlan, readClassMessage } = require('../lib/classMessage');
-const { athleteProfileBelongsToUser } = require('../middlewares/mobileAuthMiddleware');
+const { ownsAthleteProfile } = require('../lib/permissions');
 
 // Get all conversations for the current user
 async function getConversations(req, res, db) {
@@ -1284,13 +1284,10 @@ async function messageClass(req, res, db) {
     if (!req.user) {
       return res.status(401).json({ ok: false, message: 'Unauthorized' });
     }
-    if (!canMessageClass(req.user.permissions)) {
+    if (!canMessageClass(req.user)) {
       return res.status(403).json({ ok: false, message: 'Forbidden: Insufficient permissions' });
     }
-    const parsed = readClassMessage(req.body, (senderId) => (
-      athleteProfileBelongsToUser(senderId, req.user)
-      || athleteProfileBelongsToUser(String(senderId), req.user)
-    ));
+    const parsed = readClassMessage(req.body, (senderId) => ownsAthleteProfile(req.user, senderId));
     if (!parsed.ok) {
       return res.status(400).json({ ok: false, message: parsed.message });
     }

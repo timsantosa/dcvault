@@ -13,6 +13,7 @@ const {
   lastInclusiveDay,
 } = require('./creditInventory');
 const { day } = require('./dates');
+const { hasPermission } = require('./permissions');
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const PERIOD_COUNT = 9;
@@ -69,47 +70,11 @@ function spanCovered(grants, span) {
   return grants.some((grant) => overlaps(grant, span));
 }
 
-// Reservations still on the books from today forward. Canceled classes stay, marked canceled.
-// input: { today, reservations: [{ seriesId, occursOn, title, startTime, endTime, location, description, note, canceled }] }
-function presentUpcomingClasses(input) {
-  const today = input.today;
-  const classes = [];
-  (input.reservations || []).forEach((row) => {
-    if (!row.occursOn || !row.title || row.occursOn < today) {
-      return;
-    }
-    classes.push({
-      seriesId: row.seriesId == null ? null : row.seriesId,
-      occursOn: row.occursOn,
-      startTime: row.startTime || null,
-      endTime: row.endTime || null,
-      title: row.title,
-      location: row.location || null,
-      description: row.description || null,
-      note: row.note || null,
-      canceled: row.canceled === true,
-    });
-  });
-  classes.sort((a, b) => {
-    if (a.occursOn !== b.occursOn) {
-      return a.occursOn < b.occursOn ? -1 : 1;
-    }
-    const aTime = a.startTime || '';
-    const bTime = b.startTime || '';
-    if (aTime !== bTime) {
-      return aTime < bTime ? -1 : 1;
-    }
-    return (a.seriesId || 0) - (b.seriesId || 0);
-  });
-  return { today: today, classes: classes };
-}
-
 function canViewClassHistory(input) {
-  const permissions = Array.isArray(input.permissions) ? input.permissions : [];
-  if (permissions.includes('manage_credits')) {
+  if (hasPermission(input, 'manage_credits')) {
     return true;
   }
-  return input.ownsProfile === true && permissions.includes('reserve_classes');
+  return input.ownsProfile === true && hasPermission(input, 'reserve_classes');
 }
 
 // Current quarter, then the eight before it. from/to are inclusive calendar days.
@@ -300,7 +265,6 @@ function isIsoDay(value) {
 
 module.exports = {
   presentClassProgress,
-  presentUpcomingClasses,
   canViewClassHistory,
   historyPeriods,
   parseHistoryRange,

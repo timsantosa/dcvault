@@ -110,6 +110,52 @@ function classNotice(input) {
   return { notices: notices };
 }
 
+// One message when staff cancel an athlete's reservation.
+// { title, seriesId, occursOn 'YYYY-MM-DD', startTime, returned } -> { summary, body }.
+// returned is the credits given back. 0 leaves the credit sentence out.
+function staffCancelNotice(input) {
+  const name = text(input.title) || 'Class';
+  const summary = 'Your reservation for ' + name + ' on ' + dateLabel(input.occursOn)
+    + ' at ' + clockLabel(input.startTime) + ' was canceled.';
+  const returned = Number(input.returned) || 0;
+  let credit = '';
+  if (returned === 1) {
+    credit = ' 1 class was returned.';
+  } else if (returned > 1) {
+    credit = ' ' + returned + ' classes were returned.';
+  }
+  const link = classLinks(input.seriesId, [{ after: { occursOn: input.occursOn } }]);
+  return {
+    summary: summary,
+    body: [summary + credit, link].filter(Boolean).join('\n'),
+  };
+}
+
+// One message for the coaches on a class when someone reserves.
+// { notify, coachIds, reservedProfileId, athleteName, title, seriesId, occursOn, startTime }
+// -> { coachIds, summary, body }, or null when the flag is off or no coach is left.
+// The athlete who reserved is not told about their own reserve.
+function coachReserveNotice(input) {
+  if (input.notify !== true && input.notify !== 1) {
+    return null;
+  }
+  const coachIds = (input.coachIds || []).filter((id, index, ids) => {
+    return id !== input.reservedProfileId && ids.indexOf(id) === index;
+  });
+  if (!coachIds.length) {
+    return null;
+  }
+  const summary = (text(input.athleteName) || 'An athlete') + ' reserved '
+    + (text(input.title) || 'Class') + ' on ' + dateLabel(input.occursOn)
+    + ' at ' + clockLabel(input.startTime) + '.';
+  const link = classLinks(input.seriesId, [{ after: { occursOn: input.occursOn } }]);
+  return {
+    coachIds: coachIds,
+    summary: summary,
+    body: [summary, link].filter(Boolean).join('\n'),
+  };
+}
+
 function snapshot(session) {
   if (!session) {
     return null;
@@ -339,4 +385,6 @@ module.exports = {
   pairsForNotice,
   classNotice,
   readNoticeRequest,
+  staffCancelNotice,
+  coachReserveNotice,
 };

@@ -1,6 +1,12 @@
 'use strict';
 
-const { classNotice, pairsForNotice, readNoticeRequest } = require('../lib/classNotices');
+const {
+  classNotice,
+  pairsForNotice,
+  readNoticeRequest,
+  staffCancelNotice,
+  coachReserveNotice,
+} = require('../lib/classNotices');
 
 function session(overrides) {
   return Object.assign({
@@ -205,3 +211,91 @@ function oneOffGraph(overrides) {
     occurrences: [],
   };
 }
+
+describe('staffCancelNotice', () => {
+  function cancel(overrides) {
+    return staffCancelNotice(Object.assign({
+      title: 'Open Vault',
+      seriesId: 7,
+      occursOn: '2026-08-25',
+      startTime: '16:00:00',
+      returned: 1,
+    }, overrides));
+  }
+
+  it('says the reservation was canceled, one class was returned, and links the date', () => {
+    expect(cancel()).toEqual({
+      summary: 'Your reservation for Open Vault on Aug 25 at 4:00 PM was canceled.',
+      body: 'Your reservation for Open Vault on Aug 25 at 4:00 PM was canceled. 1 class was returned.\n'
+        + '[[class:7:2026-08-25|View class]]',
+    });
+  });
+
+  it('counts several returned classes', () => {
+    expect(cancel({ returned: 2 }).body).toContain('was canceled. 2 classes were returned.');
+  });
+
+  it('leaves the credit sentence out when no credit was used', () => {
+    expect(cancel({ returned: 0 }).body).toBe(
+      'Your reservation for Open Vault on Aug 25 at 4:00 PM was canceled.\n'
+      + '[[class:7:2026-08-25|View class]]'
+    );
+  });
+
+  it('falls back to Class when the title is blank', () => {
+    expect(cancel({ title: '  ' }).summary).toBe('Your reservation for Class on Aug 25 at 4:00 PM was canceled.');
+  });
+});
+
+describe('coachReserveNotice', () => {
+  function reserve(overrides) {
+    return coachReserveNotice(Object.assign({
+      notify: true,
+      coachIds: [10, 11],
+      reservedProfileId: 20,
+      athleteName: 'Alex Smith',
+      title: 'Open Vault',
+      seriesId: 7,
+      occursOn: '2026-08-25',
+      startTime: '16:00:00',
+    }, overrides));
+  }
+
+  it('tells each coach who reserved, and links the date', () => {
+    expect(reserve()).toEqual({
+      coachIds: [10, 11],
+      summary: 'Alex Smith reserved Open Vault on Aug 25 at 4:00 PM.',
+      body: 'Alex Smith reserved Open Vault on Aug 25 at 4:00 PM.\n'
+        + '[[class:7:2026-08-25|View class]]',
+    });
+  });
+
+  it('sends nothing when the flag is off', () => {
+    expect(reserve({ notify: false })).toBeNull();
+    expect(reserve({ notify: 0 })).toBeNull();
+    expect(reserve({ notify: undefined })).toBeNull();
+  });
+
+  it('accepts a stored 1 as on', () => {
+    expect(reserve({ notify: 1 }).coachIds).toEqual([10, 11]);
+  });
+
+  it('sends nothing with an empty or missing coach list', () => {
+    expect(reserve({ coachIds: [] })).toBeNull();
+    expect(reserve({ coachIds: undefined })).toBeNull();
+  });
+
+  it('does not tell a coach about their own reserve', () => {
+    expect(reserve({ reservedProfileId: 10 }).coachIds).toEqual([11]);
+    expect(reserve({ coachIds: [20] })).toBeNull();
+  });
+
+  it('sends once per coach', () => {
+    expect(reserve({ coachIds: [11, 10, 11] }).coachIds).toEqual([11, 10]);
+  });
+
+  it('falls back when the title or name is missing', () => {
+    expect(reserve({ title: '  ', athleteName: null }).summary)
+      .toBe('An athlete reserved Class on Aug 25 at 4:00 PM.');
+  });
+});

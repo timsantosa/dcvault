@@ -2,11 +2,11 @@ const db = require('../db/db');
 const {
   getBestOfPersonalRecords,
   sortProfilesByPR,
-  isAthleteProfileActive,
   assignRanksWithTies,
   cloneProfilesForRanking,
 } = require('../utils/rankingUtils');
 const { DC_VAULT_ASSOCIATION_ID } = require('../constants/vaultAssociations');
+const { loadActiveAthleteIds, isProfileActive } = require('../lib/activeStatus');
 
 function vaultKeyFromScope(vaultScope) {
   if (vaultScope === null || vaultScope === undefined || vaultScope === 'global') {
@@ -76,16 +76,11 @@ class RankingCache {
     };
 
     if (type === 'active') {
-      const results = await db.tables.AthleteProfiles.findAll(query);
-
-      const activeProfiles = await Promise.all(
-        results.map(async (profile) => {
-          const isActive = await isAthleteProfileActive(profile, db);
-          return isActive ? profile : null;
-        })
-      );
-
-      const filteredProfiles = activeProfiles.filter((profile) => profile !== null);
+      const [results, activeIds] = await Promise.all([
+        db.tables.AthleteProfiles.findAll(query),
+        loadActiveAthleteIds(db, new Date()),
+      ]);
+      const filteredProfiles = results.filter((profile) => isProfileActive(profile, activeIds));
       const forRanking = cloneProfilesForRanking(filteredProfiles, rankingVaultId);
       sortProfilesByPR(forRanking);
       const rankings = assignRanksWithTies(forRanking);

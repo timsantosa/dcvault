@@ -4,6 +4,7 @@ const {
   memberScheduleRange,
   classStartInstant,
   presentMemberSchedule,
+  creditShortfallReason,
   attendanceMark,
   signupCounts,
 } = require('../lib/memberSchedule');
@@ -45,6 +46,38 @@ describe('classStartInstant', () => {
   it('reads the wall clock as America/New_York, including daylight time', () => {
     expect(classStartInstant('2026-01-15', '16:00:00').toISOString()).toBe('2026-01-15T21:00:00.000Z');
     expect(classStartInstant('2026-07-15', '16:00:00').toISOString()).toBe('2026-07-15T20:00:00.000Z');
+  });
+});
+
+describe('creditShortfallReason', () => {
+  const afterCutoff = new Date('2026-07-19T22:00:00.000Z');
+
+  it('names the credit problem after the cutoff and on a hidden class', () => {
+    const hidden = session({ visible: false });
+    const closed = presentMemberSchedule({
+      now: afterCutoff,
+      grants: [],
+      sessions: [session()],
+    });
+    expect(closed.sessions[0].blockReason).toBe('Reservations closed 24 hours before start');
+    expect(creditShortfallReason(hidden, [], afterCutoff, [])).toBe('Register to reserve');
+    expect(creditShortfallReason(
+      session({ visible: false, occursOn: '2026-10-25' }),
+      [grant({ startsAt: new Date('2026-11-01T04:00:00.000Z') })],
+      afterCutoff,
+      []
+    )).toBe('Credits start Nov 1');
+    expect(creditShortfallReason(
+      hidden,
+      [grant({ expiresAt: new Date('2026-07-20T04:00:00.000Z') })],
+      afterCutoff,
+      []
+    )).toBe('Credits expire before this class');
+  });
+
+  it('says nothing when the class is free or a grant covers it', () => {
+    expect(creditShortfallReason(session({ creditCost: 0 }), [], afterCutoff, [])).toBeNull();
+    expect(creditShortfallReason(session(), [grant()], afterCutoff, [])).toBeNull();
   });
 });
 
@@ -156,6 +189,18 @@ describe('presentMemberSchedule', () => {
     expect(presented.sessions[0].cancellationNote).toBe(
       'Can reserve up to 24 hours before start'
     );
+  });
+
+  it('lets the athlete edit their reservation until the reservation cutoff', () => {
+    const canEdit = (now, reserved) => presentMemberSchedule({
+      now: now,
+      grants: [grant()],
+      sessions: [session({ reservationCutoffMinutes: 60 })],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: reserved }],
+    }).sessions[0].canEditReservation;
+    expect(canEdit(new Date('2026-07-20T18:59:00.000Z'), true)).toBe(true);
+    expect(canEdit(new Date('2026-07-20T19:00:00.000Z'), true)).toBe(false);
+    expect(canEdit(new Date('2026-07-20T18:59:00.000Z'), false)).toBe(false);
   });
 
   it('switches the cutoff note once this athlete has reserved', () => {
@@ -297,6 +342,49 @@ describe('presentMemberSchedule', () => {
     expect(notReserved.sessions[0].note).toBe('Bring a 14\' pole');
   });
 
+  it('shows the pole flag, and this athlete’s poles only when reserved', () => {
+    const poles = [{ poleId: 3, brand: 'UCS', lengthInches: 168, weight: 150 }];
+    const flagged = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [session({ requirePoleSelection: true })],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: true, poles: poles }],
+    });
+    expect(flagged.sessions[0].requirePoleSelection).toBe(true);
+    expect(flagged.sessions[0].reservationPoles).toEqual(poles);
+
+    const off = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [session()],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: true, poles: [] }],
+    });
+    expect(off.sessions[0].requirePoleSelection).toBe(false);
+    expect(off.sessions[0].reservationPoles).toBeNull();
+
+    const notReserved = presentMemberSchedule({
+      now: open,
+      grants: [grant()],
+      sessions: [session({ requirePoleSelection: true })],
+      signups: [{ seriesId: 1, occursOn: '2026-07-20', spotsTaken: 1, reserved: false, poles: poles }],
+    });
+    expect(notReserved.sessions[0].reservationPoles).toBeNull();
+  });
+
+  it('keeps another athlete’s poles off this profile’s signup', () => {
+    const poles = [{ brand: 'Pacer', lengthInches: 156, weight: 140 }];
+    const counts = signupCounts([
+      { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 9, poles: [{ brand: 'UCS', lengthInches: 1, weight: 1 }], checkedInAt: null },
+      { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 4, poles: poles, checkedInAt: null },
+    ], 4);
+    expect(counts[0].poles).toEqual(poles);
+
+    const other = signupCounts([
+      { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 9, poles: poles, checkedInAt: null },
+    ], 4);
+    expect(other[0].poles).toBeNull();
+  });
+
   it('keeps another athlete’s note off this profile’s signup', () => {
     const counts = signupCounts([
       { classSeriesId: 1, occursOn: '2026-07-20', athleteProfileId: 9, note: 'secret', checkedInAt: null },
@@ -309,6 +397,7 @@ describe('presentMemberSchedule', () => {
       reserved: true,
       checkedIn: true,
       note: '14\'7"',
+      poles: null,
     }]);
 
     const other = signupCounts([
